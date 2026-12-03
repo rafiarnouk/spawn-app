@@ -1,12 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { useParams } from 'react-router-dom';
-import { openAppStore, handleProfileInvite } from '@/lib/utils';
+import { handleProfileInvite } from '@/lib/utils';
+import StoreBadges from '@/components/StoreBadges';
 import PropTypes from 'prop-types';
 
 // Import app promo assets
 import appLogo from '@/assets/app_promo/app_logo.png';
-import downloadButton from '@/assets/app_promo/download_button.png';
 import firstAppImg from '@/assets/app_promo/first.png';
 import secondAppImg from '@/assets/app_promo/second.png';
 import thirdAppImg from '@/assets/app_promo/third.png';
@@ -94,11 +94,12 @@ function ProfileInvite() {
   }, [fetchProfileData]);
 
   const handleConnectOnSpawn = async () => {
-    // Use the new utility function to handle app installation detection
+    // On iOS and Android this opens the app if installed, or its store page if not
     await handleProfileInvite(currentProfileId, () => {
-      // For profile links, we want to open the app directly if installed
-      // or redirect to the App Store if not installed
-      openAppStore();
+      // Desktop has no app to open, so point at the download badges
+      const badges = [...document.querySelectorAll('[data-store-badges]')]
+        .find((el) => el.offsetParent !== null);
+      badges?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   };
 
@@ -244,15 +245,8 @@ function ProfileInvite() {
           </Button>
 
           <div className="text-xs text-gray-400">
-            <p>
-              Don&apos;t have the app yet?{" "}
-              <button 
-                onClick={openAppStore}
-                className="text-spawn-purple font-medium underline"
-              >
-                Download here
-              </button>
-            </p>
+            <p className="mb-3">Don&apos;t have the app yet?</p>
+            <StoreBadges />
           </div>
         </div>
       </div>
@@ -268,9 +262,7 @@ function ProfileInvite() {
         <p className="text-lg text-gray-600 mb-8">
           Connect with friends and discover spontaneous activities in your area
         </p>
-        <button onClick={openAppStore} className="inline-block">
-          <img src={downloadButton} alt="Download on App Store" className="h-14" />
-        </button>
+        <StoreBadges badgeClassName="h-14" />
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">

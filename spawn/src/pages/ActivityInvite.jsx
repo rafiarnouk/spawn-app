@@ -2,12 +2,12 @@ import { useEffect, useState, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { useParams, useNavigate } from 'react-router-dom';
 import { mapBackendToActivityInvite, isValidActivityInvite } from '@/types/ActivityInviteTypes';
-import { handleActivityInvite, openAppStore } from '@/lib/utils';
+import { handleActivityInvite } from '@/lib/utils';
+import StoreBadges from '@/components/StoreBadges';
 import PropTypes from 'prop-types';
 
 // Import app promo assets
 import appLogo from '@/assets/app_promo/app_logo.png';
-import downloadButton from '@/assets/app_promo/download_button.png';
 import firstAppImg from '@/assets/app_promo/first.png';
 import secondAppImg from '@/assets/app_promo/second.png';
 import thirdAppImg from '@/assets/app_promo/third.png';
@@ -402,10 +402,8 @@ function ActivityInvite() {
             </div>
           </div>
           
-          {/* App Store download button */}
-          <button onClick={openAppStore} className="inline-block">
-            <img src={downloadButton} alt="Download on the App Store" className="h-10" />
-          </button>
+          {/* App download buttons for this platform */}
+          <StoreBadges />
           
           {/* App screenshots preview */}
           <div className="w-full flex justify-center mt-6 mb-4 space-x-2 relative">

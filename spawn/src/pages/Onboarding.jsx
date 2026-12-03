@@ -2,10 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { useNavigate, useParams } from 'react-router-dom';
 import { mapBackendToActivityInvite, isValidActivityInvite } from '@/types/ActivityInviteTypes';
+import StoreBadges from '@/components/StoreBadges';
 
 // Import app promo assets
 import appLogo from '@/assets/app_promo/app_logo.png';
-import downloadButton from '@/assets/app_promo/download_button.png';
 import firstAppImg from '@/assets/app_promo/first.png';
 import secondAppImg from '@/assets/app_promo/second.png';
 import thirdAppImg from '@/assets/app_promo/third.png';
@@ -248,10 +248,8 @@ function Onboarding() {
           </div>
         </div>
         
-        {/* App Store download button */}
-        <a href="https://getspawn.com" target="_blank" rel="noopener noreferrer">
-          <img src={downloadButton} alt="Download on the App Store" className="h-10" />
-        </a>
+        {/* App download buttons for this platform */}
+        <StoreBadges />
         
         {/* App screenshots preview - updated to show actual images */}
         <div className="w-full flex justify-center mt-6 mb-4 space-x-2 relative">
