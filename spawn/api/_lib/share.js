@@ -147,9 +147,28 @@ export function normalizeActivity(raw) {
   }
 }
 
-export function normalizeProfile(raw) {
+/** Interests as up to 3 short labels; some are stored comma-joined ("Board Games, Skiing"). */
+export function normalizeInterests(raw) {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set()
+  const out = []
+  for (const item of raw) {
+    for (const part of cleanText(item).split(',')) {
+      const label = cleanText(part)
+      const key = label.toLowerCase()
+      if (!label || seen.has(key)) continue
+      seen.add(key)
+      out.push(label.charAt(0).toUpperCase() + label.slice(1))
+    }
+  }
+  return out.slice(0, 3)
+}
+
+export function normalizeProfile(raw, highlights = null) {
   const user = normalizeUser(raw)
-  return user && user.name ? { type: 'profile', ...user } : null
+  if (!user || !user.name) return null
+  const stats = highlights?.stats && typeof highlights.stats === 'object' ? highlights.stats : null
+  return { type: 'profile', ...user, stats, interests: normalizeInterests(highlights?.interests) }
 }
 
 async function fetchJson(url, { fetchImpl = fetch, timeoutMs }) {
@@ -188,9 +207,17 @@ export async function fetchShareData(type, id, options = {}) {
 
   // Profiles are only public through share codes; a UUID gets generic meta.
   if (isUuid(id)) return null
-  return normalizeProfile(
-    await fetchJson(`${apiBase}/share/profile/${encoded}`, opts),
-  )
+  // Stats and interests come from a separate public lookup; a profile still renders without them.
+  const [profile, highlights] = await Promise.all([
+    fetchJson(`${apiBase}/share/profile/${encoded}`, opts),
+    fetchJson(`${apiBase}/share/profile/${encoded}/highlights`, opts).catch(() => null),
+  ])
+  return normalizeProfile(profile, highlights)
+}
+
+function listJoin(items) {
+  if (items.length <= 1) return items.join('')
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
 }
 
 export function canonicalUrl(type, id) {
@@ -220,9 +247,10 @@ export function buildMeta(type, id, data) {
 
   if (data.type === 'profile') {
     const title = `${data.name}${data.username ? ` (@${data.username})` : ''} on Spawn`
+    const into = data.interests?.length ? `Into ${listJoin(data.interests)}. ` : ''
     const description = truncate(
       data.bio ||
-        `Add ${firstName(data.name) || data.name} on Spawn to see what they're up to and make plans.`,
+        `${into}Add ${firstName(data.name) || data.name} on Spawn to see what they're up to and make plans.`,
       200,
     )
     return {
