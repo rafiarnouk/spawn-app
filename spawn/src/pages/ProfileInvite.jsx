@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { useParams } from 'react-router-dom';
-import { handleProfileInvite, buildIOSDeepLink, getPlatform, PLATFORM } from '@/lib/utils';
+import { handleProfileInvite, buildIOSDeepLink, getPlatform, PLATFORM, scrollToStoreBadges } from '@/lib/utils';
 import StoreBadges from '@/components/StoreBadges';
 import PropTypes from 'prop-types';
 
@@ -105,13 +105,9 @@ function ProfileInvite() {
       : 'Connect on Spawn';
 
   const handleConnectOnSpawn = () => {
-    // Android opens the app (or Google Play); iOS goes to the App Store
-    handleProfileInvite(currentProfileId, () => {
-      // Desktop has no app to open, so point at the download badges
-      const badges = [...document.querySelectorAll('[data-store-badges]')]
-        .find((el) => el.offsetParent !== null);
-      badges?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+    // Android opens the app (or the Android download); iOS goes to the App Store.
+    // Desktop has no app to open, so point at the download badges.
+    handleProfileInvite(currentProfileId, scrollToStoreBadges);
   };
 
   const getInitials = (name) => {

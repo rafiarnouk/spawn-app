@@ -8,6 +8,12 @@ export const APP_STORE_ID = '6738635871'
 export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`
 export const PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.danielagapov.spawn'
+// Keep in step with SPAWN_PLAY_STORE_PUBLIC in src/lib/utils.js: the Play listing is
+// closed-testing only, so link the tester group until it's public.
+export const PLAY_STORE_PUBLIC = false
+export const ANDROID_DOWNLOAD_URL = PLAY_STORE_PUBLIC
+  ? PLAY_STORE_URL
+  : 'https://groups.google.com/g/danielagapov-app-testers'
 
 export const SHARE_META_START = '<!-- share-meta:start -->'
 export const SHARE_META_END = '<!-- share-meta:end -->'
@@ -95,6 +101,7 @@ function normalizeUser(user) {
   if (!user || typeof user !== 'object') return null
   const name = cleanText(user.name) || cleanText(user.username)
   return {
+    id: typeof user.id === 'string' ? user.id : '',
     name,
     username: cleanText(user.username),
     bio: cleanText(user.bio),
@@ -102,23 +109,40 @@ function normalizeUser(user) {
   }
 }
 
+function finiteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
 export function normalizeActivity(raw) {
   if (!raw || typeof raw !== 'object' || !cleanText(raw.title)) return null
   const host = normalizeUser(raw.creatorUser)
-  const participants = Array.isArray(raw.participantUsers)
-    ? raw.participantUsers.length
+  const hostId = host?.id || (typeof raw.creatorUserId === 'string' ? raw.creatorUserId : '')
+  // People going besides the host. Share-code responses carry full users (photos);
+  // the UUID endpoint only has ids.
+  const others = Array.isArray(raw.participantUsers)
+    ? raw.participantUsers.map(normalizeUser).filter((u) => u && (!hostId || u.id !== hostId))
+    : []
+  const otherCount = Array.isArray(raw.participantUsers)
+    ? others.length
     : Array.isArray(raw.participantUserIds)
-      ? raw.participantUserIds.length
+      ? raw.participantUserIds.filter((id) => id !== hostId).length
       : 0
+  const lat = finiteNumber(raw.location?.latitude)
+  const lng = finiteNumber(raw.location?.longitude)
+  const hasCoords = lat !== null && lng !== null && !(lat === 0 && lng === 0)
   return {
     type: 'activity',
+    id: typeof raw.id === 'string' ? raw.id : '',
     title: cleanText(raw.title),
     icon: cleanText(raw.icon),
     startTime: raw.startTime || '',
+    endTime: raw.endTime || '',
     timeZone: cleanText(raw.clientTimezone),
     locationName: cleanText(raw.location?.name),
+    coords: hasCoords ? { lat, lng } : null,
     host,
-    participantCount: participants,
+    others,
+    otherCount,
     isExpired: raw.isExpired === true,
   }
 }
@@ -292,7 +316,7 @@ export function fallbackHtml(meta) {
   <body style="margin:0;font-family:system-ui,sans-serif;background:#EFF1FE;color:#2b2b4a;text-align:center;padding:48px 24px">
     <h1>${escapeHtml(meta.title)}</h1>
     <p>${escapeHtml(meta.description)}</p>
-    <p><a href="${APP_STORE_URL}">Download on the App Store</a> &middot; <a href="${PLAY_STORE_URL}">Get it on Google Play</a></p>
+    <p><a href="${APP_STORE_URL}">Download on the App Store</a> &middot; <a href="${ANDROID_DOWNLOAD_URL}">${PLAY_STORE_PUBLIC ? 'Get it on Google Play' : 'Join the Android beta'}</a></p>
   </body>
 </html>
 `
