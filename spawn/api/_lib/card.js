@@ -5,6 +5,7 @@
 // activity-color gradient with white Onest text, a location pill, the people going,
 // and (when the activity has coordinates) a small map with the activity's pin.
 
+import { APP_STORE_BADGE, GOOGLE_PLAY_BADGE } from './badges.js'
 import { ICON_DATA_URL } from './icon.js'
 import {
   fetchShareData,
@@ -244,6 +245,21 @@ function wordmark(size = 84) {
       },
     }, 'Spawn'),
   )
+}
+
+/** App Store + Google Play badges, so the preview reads as an app at a glance. */
+function storeBadges(height = 66) {
+  return h(
+    'div',
+    { style: { alignItems: 'center' } },
+    img(APP_STORE_BADGE.src, Math.round(height * APP_STORE_BADGE.ratio), height, { borderRadius: Math.round(height * 0.16) }),
+    img(GOOGLE_PLAY_BADGE.src, Math.round(height * GOOGLE_PLAY_BADGE.ratio), height, { marginLeft: 14, borderRadius: Math.round(height * 0.16) }),
+  )
+}
+
+/** Logo on the left, store badges on the right. */
+function topBar() {
+  return h('div', { style: { alignItems: 'center', justifyContent: 'space-between' } }, wordmark(84), storeBadges())
 }
 
 function avatar(dataUrl, name, size, ring = 0) {
@@ -545,7 +561,7 @@ function activityCard(data) {
   const going = goingBlock(data, { size: 66, fontSize: 34, max: 3 })
   return shell(
     { padding: 48 },
-    wordmark(84),
+    topBar(),
     h(
       'div',
       { style: { flex: 1, alignItems: 'center', marginTop: 12, marginBottom: 20 } },
@@ -625,7 +641,7 @@ function profileCard(data) {
   })
   return shell(
     { padding: 48 },
-    wordmark(84),
+    topBar(),
     h(
       'div',
       { style: { flex: 1, alignItems: 'center', marginTop: 12, marginBottom: 16 } },
@@ -662,6 +678,7 @@ function defaultCard() {
       { style: { flexDirection: 'column', alignItems: 'center' } },
       wordmark(150),
       text('Spontaneous plans with friends.', { fontSize: 44, color: SOFT_TEXT, marginTop: 18 }),
+      h('div', { style: { marginTop: 30 } }, storeBadges(80)),
     ),
     bigButton("See who's down", { width: 760, height: 132, fontSize: 62 }),
   )
