@@ -12,7 +12,7 @@ import { SITE_URL } from './_lib/share.js'
 // Dynamic 1200x630 link-preview image: /api/og?type=activity|profile&id=<share code or uuid>.
 // Any problem renders the default Spawn brand card instead of an error.
 
-export const config = { runtime: 'edge' }
+// Node runtime: the Edge runtime refuses to compile @vercel/og's WebAssembly for plain api/ functions.
 
 const CACHE_CONTROL =
   'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400'
@@ -37,7 +37,7 @@ async function render(element, fonts) {
   })
 }
 
-export default async function handler(request) {
+export async function GET(request) {
   // Fonts and backend data are independent, so fetch them together.
   const fontsPromise = loadFonts().catch(() => undefined)
 
