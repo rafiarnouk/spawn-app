@@ -5,6 +5,10 @@
       "destination": "/api/$1"
     },
     {
+      "source": "/child-safety",
+      "destination": "/child-safety.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
