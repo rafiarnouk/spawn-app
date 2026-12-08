@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { useParams, useNavigate } from 'react-router-dom';
 import { mapBackendToActivityInvite, isValidActivityInvite } from '@/types/ActivityInviteTypes';
-import { handleActivityInvite } from '@/lib/utils';
+import { handleActivityInvite, buildIOSDeepLink, getPlatform, PLATFORM } from '@/lib/utils';
 import StoreBadges from '@/components/StoreBadges';
 import PropTypes from 'prop-types';
 
@@ -63,9 +63,9 @@ function ActivityInvite() {
         const data = await response.json();
         console.log('Received activity data:', data);
         
-        // Validate and map the data
-        if (isValidActivityInvite(data)) {
-          const mappedData = mapBackendToActivityInvite(data);
+        // Map first (handles both the share-code and UUID shapes), then validate the result
+        const mappedData = mapBackendToActivityInvite(data);
+        if (isValidActivityInvite(mappedData)) {
           setActivityData(mappedData);
         } else {
           console.error('Invalid activity data structure:', data);
@@ -97,13 +97,36 @@ function ActivityInvite() {
   }, [currentActivityId, isShareCode]);
 
   useEffect(() => {
-    document.title = "Spawn - You've Been Invited!";
     fetchActivityData();
   }, [fetchActivityData]);
 
-  const handleSpawnIn = async () => {
-    // Use the new utility function to handle app installation detection
-    await handleActivityInvite(currentActivityId, () => {
+  useEffect(() => {
+    document.title = activityData?.title ? `${activityData.title} · Spawn` : 'Spawn';
+  }, [activityData]);
+
+  const platform = getPlatform();
+  const isExpired = !!activityData?.isExpired;
+  const primaryLabel = isExpired
+    ? 'Get Spawn'
+    : platform === PLATFORM.IOS
+      ? 'Get Spawn to spawn in'
+      : platform === PLATFORM.ANDROID
+        ? 'Open in Spawn'
+        : 'Spawn In!';
+
+  const scrollToBadges = () => {
+    const badges = [...document.querySelectorAll('[data-store-badges]')]
+      .find((el) => el.offsetParent !== null);
+    badges?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const handleSpawnIn = () => {
+    if (isExpired) {
+      if (platform === PLATFORM.DESKTOP) scrollToBadges();
+      else handleActivityInvite(currentActivityId, scrollToBadges);
+      return;
+    }
+    handleActivityInvite(currentActivityId, () => {
       // Navigate to guest sign-in page with the activity ID or share code
       // Universal Links will automatically open the app if installed
       const signInPath = isShareCode 
@@ -113,22 +136,32 @@ function ActivityInvite() {
     });
   };
 
-  const formatDateTime = (dateTimeString) => {
+  const formatDateTime = (dateTimeString, timeZone) => {
     if (!dateTimeString) return 'Time TBD';
     
     try {
       const date = new Date(dateTimeString);
-      const dateStr = date.toLocaleDateString('en-US', { 
-        weekday: 'short', 
-        month: 'short', 
-        day: 'numeric' 
-      });
-      const timeStr = date.toLocaleTimeString('en-US', { 
-        hour: 'numeric', 
-        minute: '2-digit',
-        hour12: true 
-      });
-      return `${dateStr} at ${timeStr}`;
+      if (Number.isNaN(date.getTime())) return dateTimeString;
+      const format = (tz) => {
+        const dateStr = date.toLocaleDateString('en-US', { 
+          weekday: 'short', 
+          month: 'short', 
+          day: 'numeric',
+          ...(tz && { timeZone: tz })
+        });
+        const timeStr = date.toLocaleTimeString('en-US', { 
+          hour: 'numeric', 
+          minute: '2-digit',
+          hour12: true,
+          ...(tz && { timeZone: tz })
+        });
+        return `${dateStr} at ${timeStr}`;
+      };
+      try {
+        return format(timeZone);
+      } catch {
+        return format(undefined); // unknown timezone name
+      }
     } catch {
       return dateTimeString;
     }
@@ -259,8 +292,16 @@ function ActivityInvite() {
     if (loading) return <LoadingContent />;
     if (error || !activityData) return <ErrorContent />;
 
-    const creatorName = activityData.creatorName || 'Someone';
-    const creatorUsername = activityData.creatorUsername || '@user';
+    const creatorName = activityData.creatorName;
+    const creatorUsername = activityData.creatorUsername;
+    const creatorPicture = activityData.creatorProfilePicture;
+    const hasCreator = !!(creatorName || creatorUsername);
+    const hasPeople = activityData.totalAttendees > 0;
+    const inviteLine = isExpired
+      ? 'This activity has ended.'
+      : creatorUsername
+        ? `${creatorUsername} wants you to spawn in.`
+        : 'You\'re invited to spawn in.';
     
     return (
       <div className="max-w-md w-full bg-white rounded-3xl shadow-lg overflow-hidden mx-auto">
@@ -274,9 +315,11 @@ function ActivityInvite() {
         
         {/* Invitation header */}
         <div className="px-6 pt-2 pb-4 text-center">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">You&apos;ve Been Invited!</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            {isExpired ? 'This activity has ended' : 'You\u2019ve Been Invited!'}
+          </h1>
           <p className="text-lg text-spawn-purple font-medium mb-4">
-            {creatorUsername} wants you to spawn in.
+            {isExpired ? 'Get Spawn to plan the next one with your friends.' : inviteLine}
           </p>
         </div>
         
@@ -291,9 +334,9 @@ function ActivityInvite() {
                 )}
                 <h2 className="text-2xl font-bold flex-1">{activityData.title || 'Untitled Activity'}</h2>
               </div>
-              <p className="text-sm opacity-90">{formatDateTime(activityData.startTime)}</p>
+              <p className="text-sm opacity-90">{formatDateTime(activityData.startTime, activityData.clientTimezone)}</p>
               {activityData.endTime && activityData.endTime !== activityData.startTime && (
-                <p className="text-xs opacity-75">Ends: {formatDateTime(activityData.endTime)}</p>
+                <p className="text-xs opacity-75">Ends: {formatDateTime(activityData.endTime, activityData.clientTimezone)}</p>
               )}
             </div>
             
@@ -309,55 +352,63 @@ function ActivityInvite() {
             )}
             
             {/* Attendees section */}
-            <div className="mb-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium opacity-90">
-                  {activityData.totalAttendees === 1 ? '1 person' : `${activityData.totalAttendees} people`} spawning in
-                </span>
-              </div>
-              
-              <div className="flex items-center">
-                <div className="flex -space-x-2">
-                  {/* Creator avatar - always show first */}
-                  <UserAvatar 
-                    user={{ name: creatorName, profilePicture: null }} 
-                    creatorName={creatorName}
-                    className="bg-gradient-to-br from-orange-400 to-orange-500"
-                  />
-                  
-                  {/* Show attendees (excluding creator) */}
-                  {activityData.attendees && activityData.attendees.slice(0, 4).map((attendee, index) => (
-                    <UserAvatar 
-                      key={attendee.id || index}
-                      user={attendee}
-                      className="bg-gradient-to-br from-purple-400 to-purple-600"
-                    />
-                  ))}
+            {hasPeople && (
+              <div className="mb-4">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium opacity-90">
+                    {activityData.totalAttendees === 1 ? '1 person' : `${activityData.totalAttendees} people`} {isExpired ? 'spawned in' : 'spawning in'}
+                  </span>
                 </div>
                 
-                {/* Show remaining count */}
-                {activityData.totalAttendees > 5 && (
-                  <div className="ml-2 bg-white/20 rounded-full px-2 py-0.5 text-xs font-medium">
-                    +{activityData.totalAttendees - 5}
+                <div className="flex items-center">
+                  <div className="flex -space-x-2">
+                    {/* Creator avatar - always show first */}
+                    {hasCreator && (
+                      <UserAvatar 
+                        user={{ name: creatorName, profilePicture: creatorPicture }} 
+                        creatorName={creatorName}
+                        className="bg-gradient-to-br from-orange-400 to-orange-500"
+                      />
+                    )}
+                    
+                    {/* Show attendees (excluding creator) */}
+                    {activityData.attendees.slice(0, 4).map((attendee, index) => (
+                      <UserAvatar 
+                        key={attendee.id || index}
+                        user={attendee}
+                        className="bg-gradient-to-br from-purple-400 to-purple-600"
+                      />
+                    ))}
                   </div>
-                )}
-              </div>
-            </div>
-            
-            {/* Host section */}
-            <div className="border-t border-white/20 pt-3 mt-3">
-              <div className="flex items-center mb-2">
-                <UserAvatar 
-                  user={{ name: creatorName, profilePicture: null }}
-                  creatorName={creatorName}
-                  size="w-8 h-8"
-                  className="bg-gradient-to-br from-orange-400 to-orange-500 mr-2"
-                />
-                <div className="flex-1">
-                  <div className="text-sm font-medium">Hosted by {creatorName}</div>
-                  <div className="text-xs opacity-75">{creatorUsername}</div>
+                  
+                  {/* Show remaining count */}
+                  {activityData.totalAttendees > 5 && (
+                    <div className="ml-2 bg-white/20 rounded-full px-2 py-0.5 text-xs font-medium">
+                      +{activityData.totalAttendees - 5}
+                    </div>
+                  )}
                 </div>
               </div>
+            )}
+            
+            {/* Host section */}
+            <div className={hasPeople ? 'border-t border-white/20 pt-3 mt-3' : ''}>
+              {hasCreator && (
+                <div className="flex items-center mb-2">
+                  <UserAvatar 
+                    user={{ name: creatorName, profilePicture: creatorPicture }}
+                    creatorName={creatorName}
+                    size="w-8 h-8"
+                    className="bg-gradient-to-br from-orange-400 to-orange-500 mr-2"
+                  />
+                  <div className="flex-1">
+                    <div className="text-sm font-medium">Hosted by {creatorName || creatorUsername}</div>
+                    {creatorName && creatorUsername && (
+                      <div className="text-xs opacity-75">{creatorUsername}</div>
+                    )}
+                  </div>
+                </div>
+              )}
               
               {/* Description */}
               {activityData.description && (
@@ -386,11 +437,22 @@ function ActivityInvite() {
             className="w-full bg-spawn-purple hover:bg-spawn-purple/90 rounded-full py-6 text-white text-lg font-medium"
             onClick={handleSpawnIn}
           >
-            Spawn In!
+            {primaryLabel}
           </Button>
+
+          {platform === PLATFORM.IOS && (
+            <a
+              href={buildIOSDeepLink('activity', currentActivityId)}
+              className="block text-sm text-spawn-purple font-medium underline mt-4"
+            >
+              Already have Spawn? Open it
+            </a>
+          )}
           
           <p className="text-sm text-gray-600 mt-4 mb-8">
-            Let them know you&apos;re coming — spawn in to continue.
+            {isExpired
+              ? 'Get the app to see what your friends are up to next.'
+              : 'Let them know you\u2019re coming — spawn in to continue.'}
           </p>
           
           {/* Get the full experience section */}
