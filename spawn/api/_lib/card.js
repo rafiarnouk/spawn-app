@@ -111,15 +111,15 @@ export async function fetchImageDataUrl(url, timeoutMs = 2000, headers = undefin
 
 /* ---------- map ---------- */
 
-const MAP_SIZE = 430
-const MAP_BORDER = 6
+// Tiles are loaded for a MAP_AREA square around the pin; each layout crops its own window from it.
+const MAP_AREA = 200
 const MAP_ZOOM = 15
 const TILE = 256
 // OpenStreetMap's tile policy asks for an identifying User-Agent and visible attribution.
 const TILE_HEADERS = { 'User-Agent': 'SpawnLinkPreview/1.0 (+https://getspawn.com)' }
 
 /** The OSM tiles that cover a size x size square centred on lat/lng, with their offsets. */
-export function mapTilesFor({ lat, lng }, size = MAP_SIZE - 2 * MAP_BORDER, zoom = MAP_ZOOM) {
+export function mapTilesFor({ lat, lng }, size = MAP_AREA, zoom = MAP_ZOOM) {
   const scale = TILE * 2 ** zoom
   const clampedLat = Math.max(-85, Math.min(85, lat))
   const rad = (clampedLat * Math.PI) / 180
@@ -221,17 +221,28 @@ export function loadFonts() {
 
 /* ---------- pieces ---------- */
 
-const SOFT_TEXT = 'rgba(255, 255, 255, 0.86)'
+const SOFT_TEXT = 'rgba(255, 255, 255, 0.88)'
 const TEXT_SHADOW = '0 2px 10px rgba(0, 0, 0, 0.18)'
 
-function wordmark() {
+// Previews show at roughly a quarter of their size in a phone's messages, so everything
+// here is sized to stay readable at ~300pt wide: big logo, big title, huge buttons.
+
+function wordmark(size = 84) {
   return h(
     'div',
     { style: { alignItems: 'center' } },
-    img(ICON_DATA_URL, 52, 52, { borderRadius: 13, boxShadow: '0 4px 14px rgba(0,0,0,0.18)' }),
+    img(ICON_DATA_URL, size, size, { borderRadius: Math.round(size * 0.24), boxShadow: '0 6px 18px rgba(0,0,0,0.2)' }),
     h('div', {
-      style: { marginLeft: 16, fontSize: 42, fontWeight: 700, color: 'white', letterSpacing: -1, textShadow: TEXT_SHADOW },
-    }, 'spawn'),
+      style: {
+        marginLeft: Math.round(size * 0.24),
+        fontSize: Math.round(size * 0.92),
+        fontWeight: 700,
+        color: 'white',
+        letterSpacing: -2,
+        lineHeight: 1,
+        textShadow: TEXT_SHADOW,
+      },
+    }, 'Spawn'),
   )
 }
 
@@ -259,46 +270,61 @@ function avatar(dataUrl, name, size, ring = 0) {
   return h('div', { style: { padding: ring, borderRadius: 999, backgroundColor: 'white' } }, inner)
 }
 
-/** White pill with the theme color as text, like the app's primary buttons on a gradient. */
-function cta(text, { muted = false } = {}) {
+// How the card asks for a tap: 'button' (big white button), 'tap' (a lighter "Tap to see"
+// hint) or 'none' (the whole preview is the link anyway).
+const CTA_MODES = ['button', 'tap', 'none']
+let CTA = 'tap'
+
+/** The call to action in the current CTA mode; null for 'none'. */
+function bigButton(label, { width, height = 128, fontSize = 60, muted = false, grow = false } = {}) {
+  if (CTA === 'none') return null
+  if (CTA === 'tap') {
+    return h(
+      'div',
+      { style: { alignItems: 'center', justifyContent: 'center', alignSelf: grow || !width ? 'stretch' : 'center', height: Math.round(height * 0.72) } },
+      h(
+        'div',
+        {
+          style: {
+            alignItems: 'center',
+            padding: '14px 40px',
+            borderRadius: 999,
+            border: '4px solid rgba(255, 255, 255, 0.7)',
+            fontSize: Math.round(fontSize * 0.72),
+            fontWeight: 700,
+            color: 'white',
+            textShadow: TEXT_SHADOW,
+          },
+        },
+        muted ? label : 'Tap to see ›',
+      ),
+    )
+  }
   return h(
     'div',
     {
       style: {
+        ...(width ? { width } : {}),
+        ...(grow ? { flex: 1 } : {}),
+        height,
+        flexShrink: 0,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '14px 34px',
+        padding: '0 48px',
         borderRadius: 999,
-        fontSize: 30,
+        fontSize,
         fontWeight: 700,
+        letterSpacing: -1,
         backgroundColor: muted ? 'rgba(255, 255, 255, 0.25)' : 'white',
         color: muted ? 'white' : T.accent,
-        boxShadow: muted ? 'none' : `0 8px 24px ${T.shadow}`,
+        boxShadow: muted ? 'none' : `0 12px 32px ${T.shadow}`,
       },
     },
-    text,
+    label,
   )
 }
 
-function locationPill(name) {
-  return h(
-    'div',
-    {
-      style: {
-        alignItems: 'center',
-        padding: '12px 24px',
-        borderRadius: 999,
-        backgroundColor: 'rgba(0, 0, 0, 0.18)',
-        color: 'white',
-        fontSize: 28,
-        fontWeight: 600,
-      },
-    },
-    `\u{1F4CD} ${truncate(name, 32)}`,
-  )
-}
-
-function shell(...content) {
+function shell(style, ...content) {
   return h(
     'div',
     {
@@ -310,19 +336,20 @@ function shell(...content) {
         fontFamily: FONT_FAMILY,
         color: 'white',
         backgroundImage: T.backdrop,
+        ...style,
       },
     },
     ...content,
   )
 }
 
-function header(right) {
-  return h(
-    'div',
-    { style: { alignItems: 'center', justifyContent: 'space-between', marginBottom: 30 } },
-    wordmark(),
-    right,
-  )
+function text(value, style) {
+  return h('div', { style: { textShadow: TEXT_SHADOW, ...style } }, value)
+}
+
+function clampText(value, style) {
+  // lineClamp only works on block elements
+  return h('div', { style: { display: 'block', lineClamp: 2, textShadow: TEXT_SHADOW, ...style } }, value)
 }
 
 /**
@@ -339,23 +366,25 @@ export function goingLabel(names, count, isExpired) {
   return [`${names[0]} and ${rest} other${rest === 1 ? '' : 's'}`, verb]
 }
 
-/** Overlapping photos of the people going plus the label; nothing when only the host is in. */
-function goingRow(data) {
+/** Overlapping photos of the people going (null when nobody besides the host is in). */
+function facePile(data, size = 72, max = MAX_FACES) {
   const count = data.otherCount || 0
-  if (count <= 0) return null
-  const faces = data.faces || []
-  const size = 56
+  const faces = (data.faces || []).slice(0, max)
+  if (count <= 0 || faces.length === 0) return null
+  const overlap = Math.round(size * 0.28)
   const extra = count - faces.length
-  const pile = [
+  return h(
+    'div',
+    { style: { alignItems: 'center' } },
     ...faces.map((face, i) =>
-      h('div', { style: { marginLeft: i === 0 ? 0 : -16 } }, avatar(face.data, face.name, size, 4)),
+      h('div', { style: { marginLeft: i === 0 ? 0 : -overlap } }, avatar(face.data, face.name, size, 4)),
     ),
-    extra > 0 && faces.length > 0
+    extra > 0
       ? h(
           'div',
           {
             style: {
-              marginLeft: -16,
+              marginLeft: -overlap,
               width: size + 8,
               height: size + 8,
               borderRadius: 999,
@@ -363,26 +392,36 @@ function goingRow(data) {
               color: T.accent,
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 22,
+              fontSize: Math.round(size * 0.4),
               fontWeight: 700,
             },
           },
           `+${extra}`,
         )
       : null,
-  ]
-  const names = faces.map((face) => firstName(face.name)).filter(Boolean)
+  )
+}
+
+/** Face pile plus "Ethan and 5 others / are going"; null when only the host is in. */
+function goingBlock(data, { size = 72, fontSize = 40, stacked = true, max = MAX_FACES } = {}) {
+  const count = data.otherCount || 0
+  if (count <= 0) return null
+  const names = (data.faces || []).map((face) => firstName(face.name)).filter(Boolean)
   const [who, verb] = goingLabel(names, count, data.isExpired)
+  const pile = facePile(data, size, max)
+  const label = stacked
+    ? h(
+        'div',
+        { style: { flexDirection: 'column' } },
+        text(truncate(who, 22), { fontSize, fontWeight: 700, lineHeight: 1.1 }),
+        text(verb, { fontSize: Math.round(fontSize * 0.8), color: SOFT_TEXT, lineHeight: 1.15 }),
+      )
+    : text(`${truncate(who, 22)} ${verb}`, { fontSize, fontWeight: 700 })
   return h(
     'div',
-    { style: { alignItems: 'center', marginTop: 20 } },
-    faces.length > 0 ? h('div', { style: { alignItems: 'center', marginRight: 18 } }, ...pile) : null,
-    h(
-      'div',
-      { style: { flexDirection: 'column', textShadow: TEXT_SHADOW } },
-      h('div', { style: { fontSize: 28, fontWeight: 700, lineHeight: 1.15 } }, truncate(who, 22)),
-      h('div', { style: { fontSize: 24, color: SOFT_TEXT, lineHeight: 1.2 } }, verb),
-    ),
+    { style: { alignItems: 'center' } },
+    pile ? h('div', { style: { marginRight: 20 } }, pile) : null,
+    label,
   )
 }
 
@@ -396,30 +435,33 @@ function emojiTile(icon, size) {
         flexShrink: 0,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: Math.round(size * 0.24),
+        borderRadius: Math.round(size * 0.26),
         backgroundColor: 'rgba(255, 255, 255, 0.22)',
-        border: '4px solid rgba(255, 255, 255, 0.35)',
-        fontSize: Math.round(size * 0.5),
+        border: '3px solid rgba(255, 255, 255, 0.35)',
+        fontSize: Math.round(size * 0.56),
       },
     },
     icon || '✨',
   )
 }
 
-function mapPreview(tiles, icon) {
-  const pin = 92
-  const inner = MAP_SIZE - 2 * MAP_BORDER
+/** A window onto the loaded map tiles, centred on the pin. */
+function mapBox(tiles, icon, { width, height, radius = 32, border = 5, pin = 76, attribution = true }) {
+  const innerW = width - 2 * border
+  const innerH = height - 2 * border
+  const dx = Math.round((MAP_AREA - innerW) / 2)
+  const dy = Math.round((MAP_AREA - innerH) / 2)
   return h(
     'div',
     {
       style: {
-        width: MAP_SIZE,
-        height: MAP_SIZE,
+        width,
+        height,
         flexShrink: 0,
-        padding: MAP_BORDER,
-        borderRadius: 40,
-        backgroundColor: 'rgba(255, 255, 255, 0.9)',
-        boxShadow: `0 16px 40px ${T.shadow}`,
+        padding: border,
+        borderRadius: radius,
+        backgroundColor: border ? 'rgba(255, 255, 255, 0.9)' : 'transparent',
+        boxShadow: border ? `0 14px 36px ${T.shadow}` : 'none',
       },
     },
     h(
@@ -427,176 +469,211 @@ function mapPreview(tiles, icon) {
       {
         style: {
           position: 'relative',
-          width: inner,
-          height: inner,
-          borderRadius: 34,
+          width: innerW,
+          height: innerH,
+          borderRadius: Math.max(0, radius - border),
           overflow: 'hidden',
           backgroundColor: '#E8E6E1',
         },
       },
-      ...tiles.map((tile) => img(tile.data, TILE, TILE, { position: 'absolute', left: tile.x, top: tile.y })),
-      // Pin: the activity's emoji in a white bubble with a theme-colored ring.
+      ...tiles.map((tile) => img(tile.data, TILE, TILE, { position: 'absolute', left: tile.x - dx, top: tile.y - dy })),
       h(
         'div',
         {
           style: {
             position: 'absolute',
-            left: inner / 2 - pin / 2,
-            top: inner / 2 - pin / 2,
+            left: innerW / 2 - pin / 2,
+            top: innerH / 2 - pin / 2,
             width: pin,
             height: pin,
             borderRadius: 999,
             backgroundColor: 'white',
-            border: `6px solid ${T.accent}`,
+            border: `${Math.round(pin * 0.07)}px solid ${T.accent}`,
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 44,
+            fontSize: Math.round(pin * 0.48),
             boxShadow: '0 6px 18px rgba(0, 0, 0, 0.3)',
           },
         },
         icon || '\u{1F4CD}',
       ),
-      h(
-        'div',
-        {
-          style: {
-            position: 'absolute',
-            right: 0,
-            bottom: 0,
-            padding: '4px 12px',
-            borderTopLeftRadius: 12,
-            backgroundColor: 'rgba(255, 255, 255, 0.85)',
-            color: '#444',
-            fontSize: 14,
-          },
-        },
-        '© OpenStreetMap',
-      ),
+      attribution
+        ? h(
+            'div',
+            {
+              style: {
+                position: 'absolute',
+                right: 0,
+                bottom: 0,
+                padding: '3px 10px',
+                borderTopLeftRadius: 10,
+                backgroundColor: 'rgba(255, 255, 255, 0.85)',
+                color: '#444',
+                fontSize: 13,
+              },
+            },
+            '© OpenStreetMap',
+          )
+        : null,
     ),
   )
 }
 
-/* ---------- cards ---------- */
-
-function defaultCard() {
-  return shell(
-    h(
-      'div',
-      { style: { flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' } },
-      img(ICON_DATA_URL, 150, 150, { borderRadius: 36, boxShadow: '0 12px 36px rgba(0,0,0,0.22)' }),
-      h('div', { style: { fontSize: 110, fontWeight: 700, letterSpacing: -4, marginTop: 10, textShadow: TEXT_SHADOW } }, 'spawn'),
-      h('div', { style: { fontSize: 36, color: SOFT_TEXT, marginTop: -4 } }, 'Spontaneous plans with friends.'),
-      h('div', { style: { marginTop: 34 } }, cta("See who's down")),
-    ),
-  )
-}
-
-function activityCard(data) {
-  const when = formatActivityWhen(data.startTime, data.timeZone)
-  const title = truncate(data.title, 70)
+/** Map when the activity has one, else the emoji tile, at the same size. */
+function placeVisual(data, size, opts = {}) {
   const hasMap = Array.isArray(data.mapTiles) && data.mapTiles.length > 0
-  const titleSize = title.length > 40 ? 54 : title.length > 20 ? 60 : 76
-  const hostName = data.host?.name
+  return hasMap
+    ? mapBox(data.mapTiles, data.icon, { width: size, height: size, ...opts })
+    : emojiTile(data.icon, size)
+}
 
-  const hostRow = hostName
-    ? h(
-        'div',
-        { style: { alignItems: 'center', marginTop: 18 } },
-        avatar(data.hostAvatarData, hostName, 44, 3),
-        h('div', { style: { fontSize: 28, color: SOFT_TEXT, marginLeft: 14 } }, 'By'),
-        h('div', { style: { fontSize: 28, fontWeight: 700, marginLeft: 8 } }, truncate(hostName, 26)),
-      )
-    : null
+function activityFacts(data) {
+  return {
+    title: truncate(data.title, 60),
+    when: formatActivityWhen(data.startTime, data.timeZone),
+    place: data.locationName ? truncate(data.locationName, 30) : '',
+    buttonText: data.isExpired ? 'Activity ended' : 'Spawn in',
+    muted: data.isExpired,
+  }
+}
 
-  const left = h(
-    'div',
-    { style: { flex: 1, flexDirection: 'column', justifyContent: 'space-between', marginRight: 44 } },
+/* ---------- activity ---------- */
+
+/** Logo, then a small map (or the emoji) beside a big title, then who's going and the call to action. */
+function activityCard(data) {
+  const f = activityFacts(data)
+  const going = goingBlock(data, { size: 66, fontSize: 34, max: 3 })
+  return shell(
+    { padding: 48 },
+    wordmark(84),
     h(
       'div',
-      { style: { flexDirection: 'column', alignItems: 'flex-start' } },
+      { style: { flex: 1, alignItems: 'center', marginTop: 12, marginBottom: 20 } },
+      placeVisual(data, 190, { pin: 64, attribution: false }),
       h(
         'div',
-        {
-          style: {
-            display: 'block', // lineClamp only works on block elements
-            fontSize: titleSize,
-            fontWeight: 700,
-            lineHeight: 1.08,
-            letterSpacing: -1,
-            lineClamp: 2,
-            textShadow: TEXT_SHADOW,
-          },
-        },
-        title,
+        { style: { flex: 1, flexDirection: 'column', marginLeft: 36 } },
+        clampText(f.title, { fontSize: f.title.length > 26 ? 66 : 80, fontWeight: 700, lineHeight: 1.04, letterSpacing: -2 }),
+        text([f.when, f.place && `\u{1F4CD} ${f.place}`].filter(Boolean).join('   '), { fontSize: 34, fontWeight: 600, color: SOFT_TEXT, marginTop: 10 }),
       ),
-      hostRow,
-      when ? h('div', { style: { fontSize: 32, fontWeight: 600, marginTop: 14, textShadow: TEXT_SHADOW } }, when) : null,
-      data.locationName ? h('div', { style: { marginTop: 22 } }, locationPill(data.locationName)) : null,
     ),
-    goingRow(data),
-  )
-
-  return shell(
-    header(data.isExpired ? cta('This activity has ended', { muted: true }) : cta('Spawn in')),
     h(
       'div',
-      { style: { flex: 1 } },
-      left,
-      hasMap
-        ? h('div', { style: { alignItems: 'flex-end' } }, mapPreview(data.mapTiles, data.icon))
-        : h('div', { style: { alignItems: 'center' } }, emojiTile(data.icon, 300)),
+      { style: { alignItems: 'center', justifyContent: going ? 'space-between' : 'center' } },
+      going,
+      bigButton(f.buttonText, { muted: f.muted, height: 132, fontSize: 64, ...(going ? { width: 520 } : { grow: true }) }),
     ),
+  )
+}
+
+
+/* ---------- profile ---------- */
+
+const STAT_LABELS = [
+  ['spawnsMade', 'Spawns', 'Spawn'],
+  ['spawnsJoined', 'Joined', 'Joined'],
+  ['peopleMet', 'People met', 'Person met'],
+]
+
+/** Non-zero stats as [number, label]; zeros are left out rather than shown as "0". */
+export function profileStats(stats) {
+  if (!stats || typeof stats !== 'object') return []
+  return STAT_LABELS.map(([key, many, one]) => {
+    const n = Number(stats[key])
+    return Number.isFinite(n) && n > 0 ? [n, n === 1 ? one : many] : null
+  }).filter(Boolean)
+}
+
+function statBlock([n, label]) {
+  return h(
+    'div',
+    { style: { flexDirection: 'column', marginRight: 40 } },
+    text(String(n), { fontSize: 50, fontWeight: 700, lineHeight: 1 }),
+    text(label, { fontSize: 26, color: SOFT_TEXT, marginTop: 4 }),
+  )
+}
+
+function interestPill(label) {
+  return h(
+    'div',
+    {
+      style: {
+        alignItems: 'center',
+        padding: '10px 26px',
+        marginRight: 14,
+        borderRadius: 999,
+        backgroundColor: 'rgba(255, 255, 255, 0.22)',
+        border: '2px solid rgba(255, 255, 255, 0.35)',
+        fontSize: 32,
+        fontWeight: 600,
+        color: 'white',
+      },
+    },
+    truncate(label, 18),
   )
 }
 
 function profileCard(data) {
-  const name = truncate(data.name, 40)
+  const name = truncate(data.name, 30)
   const first = firstName(data.name) || data.name
+  const stats = profileStats(data.stats)
+  const interests = (data.interests || []).slice(0, 3)
+  const cta = bigButton(`Add ${truncate(first, 14)} on Spawn`, {
+    height: 132,
+    fontSize: 60,
+    ...(interests.length ? { width: 520 } : { grow: true }),
+  })
   return shell(
-    header(null),
+    { padding: 48 },
+    wordmark(84),
     h(
       'div',
-      { style: { flex: 1, alignItems: 'center' } },
-      h('div', { style: { boxShadow: `0 16px 40px ${T.shadow}`, borderRadius: 999 } }, avatar(data.avatarData, data.name, 280, 10)),
+      { style: { flex: 1, alignItems: 'center', marginTop: 12, marginBottom: 16 } },
+      avatar(data.avatarData, data.name, 196, 7),
       h(
         'div',
-        { style: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', marginLeft: 60 } },
-        h(
-          'div',
-          {
-            style: {
-              display: 'block',
-              fontSize: name.length > 24 ? 54 : name.length > 14 ? 64 : 80,
-              fontWeight: 700,
-              lineHeight: 1.06,
-              letterSpacing: -1,
-              lineClamp: 2,
-              textShadow: TEXT_SHADOW,
-            },
-          },
-          name,
-        ),
-        data.username
-          ? h('div', { style: { fontSize: 38, fontWeight: 600, color: SOFT_TEXT, marginTop: 8 } }, `@${data.username}`)
-          : null,
-        data.bio
-          ? h(
-              'div',
-              { style: { display: 'block', fontSize: 28, color: SOFT_TEXT, marginTop: 18, lineHeight: 1.35, lineClamp: 2 } },
-              truncate(data.bio, 160),
-            )
-          : null,
-        h('div', { style: { marginTop: 34 } }, cta(`Add ${truncate(first, 18)} on Spawn`)),
+        { style: { flex: 1, flexDirection: 'column', marginLeft: 40 } },
+        clampText(name, { fontSize: name.length > 18 ? 64 : 80, fontWeight: 700, lineHeight: 1.04, letterSpacing: -2 }),
+        data.username ? text(`@${data.username}`, { fontSize: 36, fontWeight: 600, color: SOFT_TEXT, marginTop: 4 }) : null,
+        stats.length
+          ? h('div', { style: { marginTop: 18 } }, ...stats.map(statBlock))
+          : data.bio
+            ? clampText(truncate(data.bio, 90), { fontSize: 30, color: SOFT_TEXT, marginTop: 14, lineHeight: 1.3 })
+            : null,
       ),
     ),
+    interests.length || cta
+      ? h(
+          'div',
+          { style: { alignItems: 'center', justifyContent: interests.length ? 'space-between' : 'center' } },
+          interests.length ? h('div', { style: { alignItems: 'center' } }, ...interests.map(interestPill)) : null,
+          cta,
+        )
+      : null,
+  )
+}
+
+function defaultCard() {
+  return shell(
+    { alignItems: 'center', justifyContent: CTA === 'none' ? 'center' : 'space-between', padding: 52 },
+    CTA === 'none' ? null : h('div', { style: { height: 8 } }),
+    h(
+      'div',
+      { style: { flexDirection: 'column', alignItems: 'center' } },
+      wordmark(150),
+      text('Spontaneous plans with friends.', { fontSize: 44, color: SOFT_TEXT, marginTop: 18 }),
+    ),
+    bigButton("See who's down", { width: 760, height: 132, fontSize: 62 }),
   )
 }
 
 /**
  * data comes from loadCardData(); anything unexpected renders the default card.
- * themeName ('green' | 'red') overrides the automatic color.
+ * themeName ('green' | 'red') overrides the automatic color; cta is 'tap' (default),
+ * 'button' or 'none'.
  */
-export function buildCardElement(data, themeName) {
+export function buildCardElement(data, themeName, cta = 'tap') {
+  CTA = CTA_MODES.includes(cta) ? cta : 'tap'
   T = themeFor(data, themeName)
   try {
     if (data?.kind === 'activity') return activityCard(data)
