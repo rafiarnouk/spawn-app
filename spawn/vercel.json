@@ -9,6 +9,22 @@
       "destination": "/child-safety.html"
     },
     {
+      "source": "/activity/:id",
+      "destination": "/api/share?type=activity&id=:id"
+    },
+    {
+      "source": "/a/:id",
+      "destination": "/api/share?type=activity&id=:id"
+    },
+    {
+      "source": "/profile/:id",
+      "destination": "/api/share?type=profile&id=:id"
+    },
+    {
+      "source": "/p/:id",
+      "destination": "/api/share?type=profile&id=:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -42,9 +58,14 @@
     }
   ],
   "functions": {
-    "api/**/*": {
+    "api/auth.js": {
       "memory": 1024,
       "maxDuration": 10
+    },
+    "api/share.js": {
+      "memory": 1024,
+      "maxDuration": 10,
+      "includeFiles": "dist/index.html"
     }
   }
 }

@@ -24,12 +24,15 @@
  * @property {string} icon - Activity icon (emoji)
  * @property {string} category - Activity category enum
  * @property {string} createdAt - ISO datetime string for when activity was created
- * @property {string} location - Location name
- * @property {string} creatorName - Creator's full name
- * @property {string} creatorUsername - Creator's username (with @ prefix)
+ * @property {string} location - Location name (empty when unknown)
+ * @property {string} creatorName - Creator's full name (empty when unknown)
+ * @property {string} creatorUsername - Creator's username with @ prefix (empty when unknown)
+ * @property {string|null} creatorProfilePicture - Creator's profile picture URL
+ * @property {boolean} isExpired - Whether the activity has already ended
+ * @property {string} clientTimezone - IANA timezone the activity was created in
  * @property {string} description - Activity description (same as note, for clarity)
  * @property {BaseUser[]} attendees - List of attendees (BaseUserDTO objects)
- * @property {number} totalAttendees - Total number of attendees including creator
+ * @property {number} totalAttendees - Total number of people spawning in, creator included (0 when unknown)
  */
 
 /**
@@ -48,63 +51,82 @@ export const createEmptyActivityInvite = () => ({
   location: '',
   creatorName: '',
   creatorUsername: '',
+  creatorProfilePicture: null,
+  isExpired: false,
+  clientTimezone: '',
   description: '',
   attendees: [],
   totalAttendees: 0
 });
 
 /**
- * Validate if an object matches the ActivityInvite structure
+ * Validate the MAPPED ActivityInvite: all the page needs is an id and a title.
  * @param {any} obj - Object to validate
  * @returns {boolean}
  */
-export const isValidActivityInvite = (obj) => {
-  if (!obj || typeof obj !== 'object') return false;
-  
-  // Check required fields exist and are of correct type
-  const requiredFields = ['id', 'title', 'creatorName', 'creatorUsername'];
-  const hasRequiredFields = requiredFields.every(field => 
-    Object.prototype.hasOwnProperty.call(obj, field) && typeof obj[field] === 'string'
-  );
-  
-  // Validate attendees array if present
-  const hasValidAttendees = !obj.attendees || 
-    (Array.isArray(obj.attendees) && obj.attendees.every(attendee => 
-      attendee && typeof attendee === 'object' && 
-      typeof attendee.id === 'string'
-    ));
-  
-  // Validate totalAttendees if present
-  const hasValidTotal = !obj.totalAttendees || typeof obj.totalAttendees === 'number';
-  
-  return hasRequiredFields && hasValidAttendees && hasValidTotal;
-};
+export const isValidActivityInvite = (obj) =>
+  !!obj && typeof obj === 'object' &&
+  typeof obj.id === 'string' && obj.id !== '' &&
+  typeof obj.title === 'string' && obj.title !== '';
+
+const mapUser = (user) => ({
+  id: user?.id || '',
+  name: user?.name || '',
+  email: user?.email || '',
+  username: user?.username || '',
+  bio: user?.bio || '',
+  profilePicture: user?.profilePicture || null
+});
+
+const withAt = (username) => (username ? (username.startsWith('@') ? username : `@${username}`) : '');
 
 /**
- * Map backend ActivityInviteDTO to frontend ActivityInvite object
+ * Map backend activity JSON to the frontend ActivityInvite object. Handles the share-code shape
+ * (location / creatorUser / participantUsers objects), the UUID shape (ids only, so people and
+ * place are left empty) and the older creatorName / attendees / totalAttendees fields.
  * @param {Object} backendData - Data from backend API
  * @returns {ActivityInvite}
  */
-export const mapBackendToActivityInvite = (backendData) => ({
-  id: backendData.id || '',
-  title: backendData.title || '',
-  startTime: backendData.startTime || '', // AbstractActivityDTO uses startTime field
-  endTime: backendData.endTime || '',
-  note: backendData.note || '',
-  icon: backendData.icon || '',
-  category: backendData.category || '',
-  createdAt: backendData.createdAt || '',
-  location: backendData.location || '',
-  creatorName: backendData.creatorName || '',
-  creatorUsername: backendData.creatorUsername || '',
-  description: backendData.description || backendData.note || '',
-  attendees: backendData.attendees ? backendData.attendees.map(attendee => ({
-    id: attendee.id || '',
-    name: attendee.name || '',
-    email: attendee.email || '',
-    username: attendee.username || '',
-    bio: attendee.bio || '',
-    profilePicture: attendee.profilePicture || null
-  })) : [],
-  totalAttendees: backendData.totalAttendees || 0
-}); 
+export const mapBackendToActivityInvite = (backendData) => {
+  const data = backendData || {};
+  const creator = data.creatorUser || null;
+  const creatorId = creator?.id || data.creatorUserId || '';
+
+  const rawAttendees = Array.isArray(data.participantUsers)
+    ? data.participantUsers
+    : (Array.isArray(data.attendees) ? data.attendees : []);
+  // The host is shown separately; drop them from the list in case the backend includes them.
+  const attendees = rawAttendees
+    .filter((user) => user && (!creatorId || user.id !== creatorId))
+    .map(mapUser);
+
+  let totalAttendees = 0;
+  if (Array.isArray(data.participantUsers) || Array.isArray(data.attendees)) {
+    totalAttendees = attendees.length + (creator ? 1 : 0);
+    if (!creator && typeof data.totalAttendees === 'number') totalAttendees = data.totalAttendees;
+  } else if (typeof data.totalAttendees === 'number') {
+    totalAttendees = data.totalAttendees;
+  }
+
+  const location = typeof data.location === 'string' ? data.location : (data.location?.name || '');
+
+  return {
+    id: data.id || '',
+    title: data.title || '',
+    startTime: data.startTime || '',
+    endTime: data.endTime || '',
+    note: data.note || '',
+    icon: data.icon || '',
+    category: data.category || '',
+    createdAt: data.createdAt || '',
+    location,
+    creatorName: creator?.name || creator?.username || data.creatorName || '',
+    creatorUsername: withAt(creator?.username || data.creatorUsername || ''),
+    creatorProfilePicture: creator?.profilePicture || data.creatorProfilePicture || null,
+    isExpired: data.isExpired === true,
+    clientTimezone: data.clientTimezone || '',
+    description: data.description || data.note || '',
+    attendees,
+    totalAttendees
+  };
+};

@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { useParams } from 'react-router-dom';
-import { handleProfileInvite } from '@/lib/utils';
+import { handleProfileInvite, buildIOSDeepLink, getPlatform, PLATFORM } from '@/lib/utils';
 import StoreBadges from '@/components/StoreBadges';
 import PropTypes from 'prop-types';
 
@@ -89,13 +89,24 @@ function ProfileInvite() {
   }, [currentProfileId, isShareCode]);
 
   useEffect(() => {
-    document.title = "Spawn - Check Out This Profile!";
     fetchProfileData();
   }, [fetchProfileData]);
 
-  const handleConnectOnSpawn = async () => {
-    // On iOS and Android this opens the app if installed, or its store page if not
-    await handleProfileInvite(currentProfileId, () => {
+  useEffect(() => {
+    const name = profileData?.name || profileData?.username;
+    document.title = name ? `${name} on Spawn` : 'Spawn';
+  }, [profileData]);
+
+  const platform = getPlatform();
+  const primaryLabel = platform === PLATFORM.IOS
+    ? 'Get Spawn to connect'
+    : platform === PLATFORM.ANDROID
+      ? 'Open in Spawn'
+      : 'Connect on Spawn';
+
+  const handleConnectOnSpawn = () => {
+    // Android opens the app (or Google Play); iOS goes to the App Store
+    handleProfileInvite(currentProfileId, () => {
       // Desktop has no app to open, so point at the download badges
       const badges = [...document.querySelectorAll('[data-store-badges]')]
         .find((el) => el.offsetParent !== null);
@@ -241,8 +252,17 @@ function ProfileInvite() {
             onClick={handleConnectOnSpawn}
             className="w-full bg-spawn-purple hover:bg-spawn-purple/90 text-white rounded-full py-6 mb-6"
           >
-            Connect on Spawn
+            {primaryLabel}
           </Button>
+
+          {platform === PLATFORM.IOS && (
+            <a
+              href={buildIOSDeepLink('profile', currentProfileId)}
+              className="block text-sm text-spawn-purple font-medium underline -mt-3 mb-6"
+            >
+              Already have Spawn? Open it
+            </a>
+          )}
 
           <div className="text-xs text-gray-400">
             <p className="mb-3">Don&apos;t have the app yet?</p>
