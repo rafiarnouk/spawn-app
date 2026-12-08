@@ -11,6 +11,14 @@ export const SPAWN_PLAY_STORE_URL = `https://play.google.com/store/apps/details?
 // Spawn on Android is in Google Play closed testing: testers join the Google Group, then opt in.
 export const SPAWN_ANDROID_TESTERS_GROUP_URL = 'https://groups.google.com/g/danielagapov-app-testers';
 export const SPAWN_ANDROID_TESTING_OPT_IN_URL = `https://play.google.com/apps/testing/${SPAWN_ANDROID_PACKAGE}`;
+// Flip to true once Spawn is live in Google Play production. Until then the public listing
+// is "not found", so Android visitors without the app get the beta steps instead.
+export const SPAWN_PLAY_STORE_PUBLIC = false;
+export const SPAWN_ANDROID_DOWNLOAD_URL = SPAWN_PLAY_STORE_PUBLIC
+  ? SPAWN_PLAY_STORE_URL
+  : SPAWN_ANDROID_TESTERS_GROUP_URL;
+// Anchor of the download badges on share pages.
+export const STORE_BADGES_ANCHOR = 'get-spawn';
 
 export const PLATFORM = Object.freeze({
   IOS: 'ios',
@@ -55,18 +63,34 @@ export const isIOSDevice = () => getPlatform() === PLATFORM.IOS;
 export const isAndroidDevice = () => getPlatform() === PLATFORM.ANDROID;
 
 /**
+ * Where an Android visitor without the app goes: Google Play once it's public, otherwise
+ * this share page's download section (badges plus the beta steps).
+ * @param {string} cleanPath - e.g. "/activity/gentle-rose"
+ */
+const androidFallbackUrl = (cleanPath) => (SPAWN_PLAY_STORE_PUBLIC
+  ? SPAWN_PLAY_STORE_URL
+  : `https://getspawn.com${cleanPath}#${STORE_BADGES_ANCHOR}`);
+
+/**
  * Chrome intent URL that opens getspawn.com/<path> in the installed Android app
- * (verified App Links cover /activity/* and /profile/*), or Google Play if it isn't installed.
+ * (verified App Links cover /activity/* and /profile/*), or the Android download if it isn't installed.
  * @param {string} path - e.g. "/activity/gentle-rose"
  */
 export const buildAndroidIntentUrl = (path) => {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   return `intent://getspawn.com${cleanPath}#Intent;scheme=https;package=${SPAWN_ANDROID_PACKAGE};` +
-    `S.browser_fallback_url=${encodeURIComponent(SPAWN_PLAY_STORE_URL)};end`;
+    `S.browser_fallback_url=${encodeURIComponent(androidFallbackUrl(cleanPath))};end`;
+};
+
+/** Scrolls the visible download badges into view. */
+export const scrollToStoreBadges = () => {
+  const badges = [...document.querySelectorAll('[data-store-badges]')]
+    .find((el) => el.offsetParent !== null);
+  badges?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 
 /**
- * Open a getspawn.com path in the Android app, falling back to Google Play.
+ * Open a getspawn.com path in the Android app, falling back to the Android download.
  * Chrome handles the fallback itself; the timer covers in-app browsers that
  * silently ignore intent:// links.
  * @param {string} path - e.g. "/activity/gentle-rose"
@@ -83,7 +107,8 @@ export const openInAndroidApp = (path) => {
   fallbackTimer = setTimeout(() => {
     document.removeEventListener('visibilitychange', cancelFallback);
     if (!document.hidden) {
-      window.location.href = SPAWN_PLAY_STORE_URL;
+      if (SPAWN_PLAY_STORE_PUBLIC) window.location.href = SPAWN_PLAY_STORE_URL;
+      else scrollToStoreBadges();
     }
   }, 2500);
   document.addEventListener('visibilitychange', cancelFallback);

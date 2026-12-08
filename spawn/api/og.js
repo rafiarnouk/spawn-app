@@ -9,7 +9,8 @@ import {
 } from './_lib/card.js'
 import { SITE_URL } from './_lib/share.js'
 
-// Dynamic 1200x630 link-preview image: /api/og?type=activity|profile&id=<share code or uuid>.
+// Dynamic 1200x630 link-preview image: /api/og?type=activity|profile&id=<share code or uuid>
+// (optional &theme=green|red to force a color).
 // Any problem renders the default Spawn brand card instead of an error.
 
 // Node runtime: the Edge runtime refuses to compile @vercel/og's WebAssembly for plain api/ functions.
@@ -43,19 +44,21 @@ export async function GET(request) {
 
   const attempts = []
   let fonts
+  let theme
   try {
     const { searchParams } = new URL(request.url)
+    theme = searchParams.get('theme') ?? undefined
     const [data, loadedFonts] = await Promise.all([
       loadCardData(searchParams.get('type') ?? '', searchParams.get('id') ?? ''),
       fontsPromise,
     ])
     fonts = loadedFonts
-    attempts.push([buildCardElement(data), fonts])
+    attempts.push([buildCardElement(data, theme), fonts])
   } catch (error) {
     console.error('og data error:', error)
     fonts = await fontsPromise
   }
-  const fallback = buildCardElement({ kind: 'default' })
+  const fallback = buildCardElement({ kind: 'default' }, theme)
   attempts.push([fallback, fonts], [fallback, undefined])
 
   for (const [element, attemptFonts] of attempts) {

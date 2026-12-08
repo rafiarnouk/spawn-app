@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { useParams, useNavigate } from 'react-router-dom';
 import { mapBackendToActivityInvite, isValidActivityInvite } from '@/types/ActivityInviteTypes';
-import { handleActivityInvite, buildIOSDeepLink, getPlatform, PLATFORM } from '@/lib/utils';
+import { handleActivityInvite, buildIOSDeepLink, getPlatform, PLATFORM, scrollToStoreBadges } from '@/lib/utils';
 import StoreBadges from '@/components/StoreBadges';
 import PropTypes from 'prop-types';
 
@@ -114,11 +114,7 @@ function ActivityInvite() {
         ? 'Open in Spawn'
         : 'Spawn In!';
 
-  const scrollToBadges = () => {
-    const badges = [...document.querySelectorAll('[data-store-badges]')]
-      .find((el) => el.offsetParent !== null);
-    badges?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
+  const scrollToBadges = scrollToStoreBadges;
 
   const handleSpawnIn = () => {
     if (isExpired) {

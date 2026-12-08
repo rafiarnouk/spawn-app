@@ -1,11 +1,14 @@
+import { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import {
   cn,
   PLATFORM,
+  SPAWN_ANDROID_DOWNLOAD_URL,
   SPAWN_ANDROID_TESTERS_GROUP_URL,
   SPAWN_ANDROID_TESTING_OPT_IN_URL,
   SPAWN_APP_STORE_URL,
-  SPAWN_PLAY_STORE_URL,
+  SPAWN_PLAY_STORE_PUBLIC,
+  STORE_BADGES_ANCHOR,
   getPlatform,
 } from '@/lib/utils';
 
@@ -23,9 +26,17 @@ function StoreBadges({ platform = getPlatform(), badgeClassName = 'h-10', classN
   const linkProps = platform === PLATFORM.DESKTOP
     ? { target: '_blank', rel: 'noopener noreferrer' }
     : {};
+  const ref = useRef(null);
+
+  // Android's "open in app" falls back to <share page>#get-spawn when the app isn't installed.
+  useEffect(() => {
+    if (window.location.hash === `#${STORE_BADGES_ANCHOR}` && ref.current?.offsetParent !== null) {
+      ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, []);
 
   return (
-    <div data-store-badges className={cn('flex flex-col items-center', className)}>
+    <div ref={ref} data-store-badges className={cn('flex flex-col items-center', className)}>
       <div className="flex flex-wrap items-center justify-center gap-3">
         {showAppStore && (
           <a href={SPAWN_APP_STORE_URL} className="inline-block" {...linkProps}>
@@ -33,12 +44,12 @@ function StoreBadges({ platform = getPlatform(), badgeClassName = 'h-10', classN
           </a>
         )}
         {showGooglePlay && (
-          <a href={SPAWN_PLAY_STORE_URL} className="inline-block" {...linkProps}>
+          <a href={SPAWN_ANDROID_DOWNLOAD_URL} className="inline-block" {...linkProps}>
             <img src={googlePlayBadge} alt="Get it on Google Play" className={badgeClassName} />
           </a>
         )}
       </div>
-      {showGooglePlay && (
+      {showGooglePlay && !SPAWN_PLAY_STORE_PUBLIC && (
         <p className="text-xs text-gray-500 mt-2">
           Android beta:{' '}
           <a
