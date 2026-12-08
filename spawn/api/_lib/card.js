@@ -80,6 +80,7 @@ function img(src, width, height = width, style = {}) {
 
 const MAX_IMAGE_BYTES = 1_500_000
 const MAX_FACES = 4
+const MIN_ANONYMOUS_GOING = 3
 
 function toBase64(bytes) {
   let binary = ''
@@ -421,8 +422,9 @@ function facePile(data, size = 72, max = MAX_FACES) {
 /** Face pile plus "Ethan and 5 others / are going"; null when only the host is in. */
 function goingBlock(data, { size = 72, fontSize = 40, stacked = true, max = MAX_FACES } = {}) {
   const count = data.otherCount || 0
-  if (count <= 0) return null
   const names = (data.faces || []).map((face) => firstName(face.name)).filter(Boolean)
+  // Named people sell it; a bare "1 friend is going" doesn't, so a count alone needs 3+.
+  if (count <= 0 || (names.length === 0 && count < MIN_ANONYMOUS_GOING)) return null
   const [who, verb] = goingLabel(names, count, data.isExpired)
   const pile = facePile(data, size, max)
   const label = stacked
@@ -585,18 +587,20 @@ function activityCard(data) {
 
 /* ---------- profile ---------- */
 
+// [key, label, minimum worth showing]. A low number reads as "nobody uses
+// this", so anything under its minimum is left off the card.
 const STAT_LABELS = [
-  ['spawnsMade', 'Spawns', 'Spawn'],
-  ['spawnsJoined', 'Joined', 'Joined'],
-  ['peopleMet', 'People met', 'Person met'],
+  ['spawnsMade', 'Spawns', 3],
+  ['spawnsJoined', 'Joined', 3],
+  ['peopleMet', 'People met', 5],
 ]
 
-/** Non-zero stats as [number, label]; zeros are left out rather than shown as "0". */
+/** Stats worth showing as [number, label]; low numbers are left out entirely. */
 export function profileStats(stats) {
   if (!stats || typeof stats !== 'object') return []
-  return STAT_LABELS.map(([key, many, one]) => {
+  return STAT_LABELS.map(([key, label, min]) => {
     const n = Number(stats[key])
-    return Number.isFinite(n) && n > 0 ? [n, n === 1 ? one : many] : null
+    return Number.isFinite(n) && n >= min ? [n, label] : null
   }).filter(Boolean)
 }
 
