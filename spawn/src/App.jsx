@@ -14,7 +14,7 @@ function App() {
   const [isSubscribed, setIsSubscribed] = useState(true)
 
   useEffect(() => {
-    document.title = "Spawn - Beta Access"
+    document.title = "Spawn: Plans with Friends | Spontaneous Hangouts App"
   }, [])
 
   const handleSubmit = async (e) => {

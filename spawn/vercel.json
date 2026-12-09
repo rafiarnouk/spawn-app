@@ -9,6 +9,14 @@
       "destination": "/child-safety.html"
     },
     {
+      "source": "/plan-with-friends",
+      "destination": "/plan-with-friends.html"
+    },
+    {
+      "source": "/group-chat-alternative",
+      "destination": "/group-chat-alternative.html"
+    },
+    {
       "source": "/activity/:id",
       "destination": "/api/share?type=activity&id=:id"
     },
