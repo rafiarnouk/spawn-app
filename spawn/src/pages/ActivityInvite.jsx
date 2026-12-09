@@ -40,16 +40,8 @@ function ActivityInvite() {
       // Use production backend URL
       const apiBaseUrl = 'https://spawn-app-back-end-production.up.railway.app';
       
-      let fetchUrl;
-      if (isShareCode) {
-        // Use share code endpoint
-        fetchUrl = `${apiBaseUrl}/api/v1/share/activity/${currentActivityId}`;
-        console.log(`Fetching activity data via share code from: ${fetchUrl}`);
-      } else {
-        // Use legacy UUID endpoint
-        fetchUrl = `${apiBaseUrl}/api/v1/activities/${currentActivityId}?isActivityExternalInvite=true`;
-        console.log(`Fetching activity data via UUID from: ${fetchUrl}`);
-      }
+      // The share endpoint takes a share code or a raw activity UUID, and includes the host.
+      const fetchUrl = `${apiBaseUrl}/api/v1/share/activity/${encodeURIComponent(currentActivityId)}`;
       
       const response = await fetch(fetchUrl, {
         method: 'GET',
@@ -90,7 +82,7 @@ function ActivityInvite() {
     } finally {
       setLoading(false);
     }
-  }, [currentActivityId, isShareCode]);
+  }, [currentActivityId]);
 
   useEffect(() => {
     fetchActivityData();
