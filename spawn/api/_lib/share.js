@@ -206,8 +206,7 @@ export async function fetchShareData(type, id, options = {}) {
     return normalizeActivity(await fetchJson(url, opts))
   }
 
-  // Profiles are only public through share codes; a UUID gets generic meta.
-  if (isUuid(id)) return null
+  // The share endpoint takes a share code or a raw user UUID.
   // Stats and interests come from a separate public lookup; a profile still renders without them.
   const [profile, highlights] = await Promise.all([
     fetchJson(`${apiBase}/share/profile/${encoded}`, opts),
