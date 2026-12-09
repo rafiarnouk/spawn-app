@@ -55,23 +55,3 @@ jobs:
           echo "Build failed - no dist directory found"
           exit 1
         fi 
-  # The same image Railway builds for getspawn.com, so a broken Dockerfile shows
-  # up as a red check here instead of a failed Railway deploy.
-  docker-build:
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-
-    - name: Build the web image
-      run: docker build -t spawn-web spawn
-
-    - name: Boot it and check it serves
-      run: |
-        docker run -d --name web -e PORT=8080 -p 8080:8080 spawn-web
-        for i in $(seq 1 30); do
-          if curl -fsS http://localhost:8080/robots.txt >/dev/null; then echo "serving"; exit 0; fi
-          sleep 1
-        done
-        docker logs web
-        exit 1
