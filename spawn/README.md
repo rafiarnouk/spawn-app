@@ -19,6 +19,14 @@ node server.js
 npm run dev
 ```
 
+## Production (Railway)
+
+getspawn.com is served by `web-server.js` (Express) from the Railway service `spawn-web` in the
+`spawn-backend` project. It serves the Vite build from `dist/` with the same routing as
+`vercel.json` and runs `api/auth.js`, `api/share.js` and `api/og.js` in-process. Build and run with
+the `Dockerfile`; `VITE_API_URL` is a build-time variable and `ADMIN_PASSWORD` a runtime one.
+Run it locally with `npm run build && npm start`. `vercel.json` is kept only until the Vercel project is retired.
+
 ## Activity Invite Links - Backend Configuration Issue
 
 **Current Status**: The invite link functionality is now connected to the production backend (`https://spawn-app-back-end-production.up.railway.app`), but there's an authentication issue.

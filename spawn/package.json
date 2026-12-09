@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "api": "node server.js",
+    "start": "node web-server.js",
     "dev:all": "npm run kill-api && concurrently \"npm run dev\" \"npm run api\"",
     "kill-api": "npx kill-port 3001 || true",
     "build": "vite build",
@@ -26,6 +27,7 @@
     "body-parser": "^1.20.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.21.2",

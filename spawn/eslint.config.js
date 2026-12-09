@@ -8,7 +8,7 @@ export default [
   { ignores: ['dist'] },
   // Node.js server files
   {
-    files: ['server.js', 'api/**/*.js', 'tailwind.config.js', 'vite.config.js'],
+    files: ['server.js', 'web-server.js', 'api/**/*.js', 'tailwind.config.js', 'vite.config.js'],
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.node,
