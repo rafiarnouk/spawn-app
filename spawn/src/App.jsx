@@ -1,87 +1,26 @@
 "use client"
-import { useState, useEffect } from 'react'
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Checkbox } from "@/components/ui/checkbox"
+import { useEffect } from 'react'
 import Navbar from "./components/Navbar"
 import Footer from "./components/Footer"
 import activities from "./assets/eventsgraphic.png"
-import StarIcon from "./assets/staricon.svg"
+import StoreBadges from "./components/StoreBadges"
+import { PLATFORM } from "@/lib/utils"
 import { ToastContainer } from "@/components/ui/use-toast"
 
 function App() {
-  const [email, setEmail] = useState('')
-  const [isSubscribed, setIsSubscribed] = useState(true)
-
   useEffect(() => {
     document.title = "Spawn: Plans with Friends | Spontaneous Hangouts App"
   }, [])
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    const dto = {
-      email,
-      hasSubscribedToNewsletter: isSubscribed,
-    }
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/v1/beta-access-sign-up`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(dto),
-      })
-      if (response.ok) {
-        alert('Successfully signed up!')
-        setEmail('') // Clear the form after successful submission
-      } else if (response.status === 409) {
-        alert('This email has already been added to the beta access sign up.')
-      } else {
-        alert('Failed to sign up. Please try again.')
-      }
-    } catch (error) {
-      console.error('Error:', error)
-      alert('An error occurred. Please try again.')
-    }
-  }
-
   const herobody = (
     <div className="flex-1 text-left">
       <h1 className="text-6xl font-extrabold text-gray-900">
-        Get notified for our <span className="text-spawn-purple">beta release.</span>
+        Spontaneous plans with <span className="text-spawn-purple">friends.</span>
       </h1>
       <p className="mt-6 text-lg text-gray-700">
-        Make every impromptu plan effortless. Stay in the loop and be the first to try <span className="text-spawn-purple">Spawn</span> when we go live! ⭐
+        See who&apos;s down and <span className="text-spawn-purple">spawn</span> in. ⭐
       </p>
-      <form onSubmit={handleSubmit} className="flex justify-center items-center space-x-4 mt-10">
-        <Input
-          className="bg-white rounded-full p-6"
-          type="email"
-          placeholder="Email address..."
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <Button className="rounded-full p-6 px-8" type="submit">
-          Notify Me
-          <img src={StarIcon} alt="Star Icon" className="mb-0.5 ml-1" />
-        </Button>
-      </form>
-      <div className="flex items-center mt-6 space-x-2">
-        <Checkbox
-          className="rounded-md"
-          id="newsletter"
-          checked={isSubscribed}
-          onCheckedChange={setIsSubscribed}
-        />
-
-        <label
-          htmlFor="newsletter"
-          className="text-sm text-gray-500 leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-        >
-          Subscribe to our newsletter and get exclusive updates on Spawn!
-        </label>
-      </div>
+      <StoreBadges platform={PLATFORM.IOS} className="items-start mt-10" badgeClassName="h-12" />
     </div>
   )
 
