@@ -200,10 +200,8 @@ export async function fetchShareData(type, id, options = {}) {
   const opts = { fetchImpl, timeoutMs }
 
   if (type === 'activity') {
-    const url = isUuid(id)
-      ? `${apiBase}/activities/${encoded}?isActivityExternalInvite=true`
-      : `${apiBase}/share/activity/${encoded}`
-    return normalizeActivity(await fetchJson(url, opts))
+    // The share endpoint takes a share code or a raw activity UUID.
+    return normalizeActivity(await fetchJson(`${apiBase}/share/activity/${encoded}`, opts))
   }
 
   // The share endpoint takes a share code or a raw user UUID.
