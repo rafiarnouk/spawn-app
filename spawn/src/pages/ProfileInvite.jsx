@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { handleProfileInvite, buildIOSDeepLink, getPlatform, PLATFORM, scrollToStoreBadges } from '@/lib/utils';
 import StoreBadges from '@/components/StoreBadges';
 import PropTypes from 'prop-types';
+import ShareUnavailable from '@/components/ShareUnavailable';
 
 // Import app promo assets
 import appLogo from '@/assets/app_promo/app_logo.png';
@@ -11,23 +12,21 @@ import firstAppImg from '@/assets/app_promo/first.png';
 import secondAppImg from '@/assets/app_promo/second.png';
 import thirdAppImg from '@/assets/app_promo/third.png';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 function ProfileInvite() {
   const { profileId, shareCode } = useParams();
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // true when the profile is gone (404), false for network/server trouble worth retrying
+  const [notFound, setNotFound] = useState(false);
 
-  // Use either profileId (UUID) or shareCode (share-code) from URL parameters
+  // A share code, or a raw user UUID (older and fallback links): the share endpoint takes both.
   const currentProfileId = profileId || shareCode;
-  // The app shares /profile/<share-code> links, which land on the /profile/:profileId route,
-  // so anything that isn't a UUID is a share code.
-  const isShareCode = !!shareCode || !UUID_PATTERN.test(currentProfileId || '');
 
   const fetchProfileData = useCallback(async () => {
     if (!currentProfileId) {
       setError('No profile ID provided');
+      setNotFound(true);
       setLoading(false);
       return;
     }
@@ -35,20 +34,12 @@ function ProfileInvite() {
     try {
       setLoading(true);
       setError(null);
+      setNotFound(false);
       
       // Use production backend URL
       const apiBaseUrl = 'https://spawn-app-back-end-production.up.railway.app';
       
-      let fetchUrl;
-      if (isShareCode) {
-        // Use share code endpoint
-        fetchUrl = `${apiBaseUrl}/api/v1/share/profile/${currentProfileId}`;
-        console.log(`Fetching profile data via share code from: ${fetchUrl}`);
-      } else {
-        // Use legacy UUID endpoint
-        fetchUrl = `${apiBaseUrl}/api/v1/users/${currentProfileId}?isProfileExternalInvite=true`;
-        console.log(`Fetching profile data via UUID from: ${fetchUrl}`);
-      }
+      const fetchUrl = `${apiBaseUrl}/api/v1/share/profile/${encodeURIComponent(currentProfileId)}`;
       
       const response = await fetch(fetchUrl, {
         method: 'GET',
@@ -61,17 +52,16 @@ function ProfileInvite() {
         const data = await response.json();
         console.log('Received profile data:', data);
         
-        // Set profile data directly (assuming the API returns a user object)
-        setProfileData(data);
-      } else if (response.status === 404) {
-        console.error('Profile not found:', currentProfileId);
-        const errorMessage = isShareCode 
-          ? 'This profile link has expired or is no longer available'
-          : 'Profile not found or no longer available';
-        setError(errorMessage);
-      } else if (response.status === 401) {
-        console.error('Unauthorized access to profile:', currentProfileId);
-        setError('This profile link may have expired or is not publicly accessible');
+        if (data && (data.name || data.username)) {
+          setProfileData(data);
+        } else {
+          setError('Profile not found or no longer available');
+          setNotFound(true);
+        }
+      } else if (response.status === 404 || response.status === 400 || response.status === 401) {
+        console.error('Profile not found:', currentProfileId, response.status);
+        setError('Profile not found or no longer available');
+        setNotFound(true);
       } else {
         console.error('Failed to fetch profile:', response.status, response.statusText);
         setError(`Failed to load profile details (${response.status})`);
@@ -86,7 +76,7 @@ function ProfileInvite() {
     } finally {
       setLoading(false);
     }
-  }, [currentProfileId, isShareCode]);
+  }, [currentProfileId]);
 
   useEffect(() => {
     fetchProfileData();
@@ -195,21 +185,6 @@ function ProfileInvite() {
     </div>
   );
 
-  const ErrorContent = () => (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="text-center p-8">
-        <h2 className="text-2xl font-bold text-gray-800 mb-4">Oops! Something went wrong</h2>
-        <p className="text-gray-600 mb-6">{error}</p>
-        <Button 
-          onClick={() => window.location.reload()}
-          className="bg-spawn-purple hover:bg-spawn-purple/90 text-white rounded-full px-8 py-3"
-        >
-          Try Again
-        </Button>
-      </div>
-    </div>
-  );
-
   const ProfileContent = () => {
     if (!profileData) return <LoadingContent />;
 
@@ -303,10 +278,21 @@ function ProfileInvite() {
     </div>
   );
 
+  if (!loading && error) {
+    const unavailable = <ShareUnavailable kind="profile" notFound={notFound} onRetry={fetchProfileData} />;
+    return (
+      <div style={bgGradient} className="min-h-screen py-8 px-4">
+        <div className="md:hidden">{unavailable}</div>
+        <div className="hidden md:block">
+          <BrowserFrame>{unavailable}</BrowserFrame>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={bgGradient} className="min-h-screen py-8 px-4">
       {loading && <LoadingContent />}
-      {error && <ErrorContent />}
       {!loading && !error && (
         <>
           {/* Mobile View */}

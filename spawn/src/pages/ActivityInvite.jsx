@@ -3,14 +3,9 @@ import { Button } from "@/components/ui/button";
 import { useParams, useNavigate } from 'react-router-dom';
 import { mapBackendToActivityInvite, isValidActivityInvite } from '@/types/ActivityInviteTypes';
 import { handleActivityInvite, buildIOSDeepLink, getPlatform, PLATFORM, scrollToStoreBadges } from '@/lib/utils';
-import StoreBadges from '@/components/StoreBadges';
+import AppPromo from '@/components/AppPromo';
+import ShareUnavailable from '@/components/ShareUnavailable';
 import PropTypes from 'prop-types';
-
-// Import app promo assets
-import appLogo from '@/assets/app_promo/app_logo.png';
-import firstAppImg from '@/assets/app_promo/first.png';
-import secondAppImg from '@/assets/app_promo/second.png';
-import thirdAppImg from '@/assets/app_promo/third.png';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -20,6 +15,8 @@ function ActivityInvite() {
   const [activityData, setActivityData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // true when the activity is gone (404), false for network/server trouble worth retrying
+  const [notFound, setNotFound] = useState(false);
 
   // Use either activityId (UUID) or shareCode (share-code) from URL parameters
   const currentActivityId = activityId || shareCode;
@@ -30,6 +27,7 @@ function ActivityInvite() {
   const fetchActivityData = useCallback(async () => {
     if (!currentActivityId) {
       setError('No activity ID provided');
+      setNotFound(true);
       setLoading(false);
       return;
     }
@@ -37,6 +35,7 @@ function ActivityInvite() {
     try {
       setLoading(true);
       setError(null);
+      setNotFound(false);
       
       // Use production backend URL
       const apiBaseUrl = 'https://spawn-app-back-end-production.up.railway.app';
@@ -70,16 +69,13 @@ function ActivityInvite() {
         } else {
           console.error('Invalid activity data structure:', data);
           setError('Invalid activity data received');
+          setNotFound(true);
         }
-      } else if (response.status === 404) {
-        console.error('Activity not found:', currentActivityId);
-        const errorMessage = isShareCode 
-          ? 'This activity link has expired or is no longer available'
-          : 'Activity not found or no longer available';
-        setError(errorMessage);
-      } else if (response.status === 401) {
-        console.error('Unauthorized access to activity:', currentActivityId);
-        setError('This invite link may have expired or is not publicly accessible');
+      } else if (response.status === 404 || response.status === 400 || response.status === 401) {
+        // Deleted activity, unknown code, or a code for something else: nothing to retry.
+        console.error('Activity not found:', currentActivityId, response.status);
+        setError('Activity not found or no longer available');
+        setNotFound(true);
       } else {
         console.error('Failed to fetch activity:', response.status, response.statusText);
         setError(`Failed to load activity details (${response.status})`);
@@ -261,27 +257,7 @@ function ActivityInvite() {
   );
 
   const ErrorContent = () => (
-    <div className="max-w-md w-full bg-white rounded-3xl shadow-lg overflow-hidden mx-auto">
-      <div className="p-6 text-center">
-        <div className="text-spawn-purple text-3xl font-bold relative mb-8">
-          spawn
-          <span className="absolute text-spawn-purple text-2xl" style={{ right: "-12px", top: "-5px" }}>⭐</span>
-        </div>
-        <div className="text-red-600 mb-4">
-          <svg className="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
-          </svg>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Unable to Load Activity</h2>
-          <p className="text-gray-600">{error}</p>
-        </div>
-        <Button 
-          onClick={() => window.location.reload()} 
-          className="bg-spawn-purple hover:bg-spawn-purple/90 rounded-full py-2 px-6"
-        >
-          Try Again
-        </Button>
-      </div>
-    </div>
+    <ShareUnavailable kind="activity" notFound={notFound} onRetry={fetchActivityData} />
   );
 
   const InviteContent = () => {
@@ -293,6 +269,10 @@ function ActivityInvite() {
     const creatorPicture = activityData.creatorProfilePicture;
     const hasCreator = !!(creatorName || creatorUsername);
     const hasPeople = activityData.totalAttendees > 0;
+    const hostFirstName = (creatorName || '').split(' ')[0] || creatorUsername;
+    const hostProfileUrl = activityData.creatorProfileShareCode
+      ? `/profile/${encodeURIComponent(activityData.creatorProfileShareCode)}`
+      : '';
     const inviteLine = isExpired
       ? 'This activity has ended.'
       : creatorUsername
@@ -315,7 +295,9 @@ function ActivityInvite() {
             {isExpired ? 'This activity has ended' : 'You\u2019ve Been Invited!'}
           </h1>
           <p className="text-lg text-spawn-purple font-medium mb-4">
-            {isExpired ? 'Get Spawn to plan the next one with your friends.' : inviteLine}
+            {isExpired
+              ? (hostFirstName ? `Add ${hostFirstName} on Spawn to catch the next one.` : 'Get Spawn to plan the next one with your friends.')
+              : inviteLine}
           </p>
         </div>
         
@@ -398,7 +380,12 @@ function ActivityInvite() {
                     className="bg-gradient-to-br from-orange-400 to-orange-500 mr-2"
                   />
                   <div className="flex-1">
-                    <div className="text-sm font-medium">Hosted by {creatorName || creatorUsername}</div>
+                    <div className="text-sm font-medium">
+                      Hosted by{' '}
+                      {hostProfileUrl
+                        ? <a href={hostProfileUrl} className="underline underline-offset-2">{creatorName || creatorUsername}</a>
+                        : (creatorName || creatorUsername)}
+                    </div>
                     {creatorName && creatorUsername && (
                       <div className="text-xs opacity-75">{creatorUsername}</div>
                     )}
@@ -436,6 +423,15 @@ function ActivityInvite() {
             {primaryLabel}
           </Button>
 
+          {isExpired && hostProfileUrl && hostFirstName && (
+            <a
+              href={hostProfileUrl}
+              className="flex w-full items-center justify-center mt-3 rounded-full border-2 border-spawn-purple text-spawn-purple hover:bg-spawn-purple/10 py-3 text-lg font-medium"
+            >
+              Add {hostFirstName} on Spawn
+            </a>
+          )}
+
           {platform === PLATFORM.IOS && (
             <a
               href={buildIOSDeepLink('activity', currentActivityId)}
@@ -451,30 +447,7 @@ function ActivityInvite() {
               : 'Let them know you\u2019re coming — spawn in to continue.'}
           </p>
           
-          {/* Get the full experience section */}
-          <div className="w-full bg-gray-100 rounded-xl p-4 flex items-center mb-4">
-            <img src={appLogo} alt="Spawn App" className="w-12 h-12 mr-3" />
-            <div className="flex-1">
-              <h3 className="font-medium text-sm">Get the full experience</h3>
-              <p className="text-xs text-gray-600">More features, better coordination, and the full crew in one place.</p>
-            </div>
-          </div>
-          
-          {/* App download buttons for this platform */}
-          <StoreBadges />
-          
-          {/* App screenshots preview */}
-          <div className="w-full flex justify-center mt-6 mb-4 space-x-2 relative">
-            <div className="relative w-24 h-48 overflow-hidden rounded-xl shadow-md">
-              <img src={firstAppImg} alt="Spawn App Screenshot" className="w-full h-full object-cover" />
-            </div>
-            <div className="relative w-24 h-48 overflow-hidden rounded-xl shadow-md">
-              <img src={secondAppImg} alt="Spawn App Screenshot" className="w-full h-full object-cover" />
-            </div>
-            <div className="relative w-24 h-48 overflow-hidden rounded-xl shadow-md">
-              <img src={thirdAppImg} alt="Spawn App Screenshot" className="w-full h-full object-cover" />
-            </div>
-          </div>
+          <AppPromo />
         </div>
       </div>
     );

@@ -29,6 +29,7 @@
  * @property {string} creatorUsername - Creator's username with @ prefix (empty when unknown)
  * @property {string|null} creatorProfilePicture - Creator's profile picture URL
  * @property {boolean} isExpired - Whether the activity has already ended
+ * @property {string} creatorProfileShareCode - Host's profile share code ('' when unknown)
  * @property {string} clientTimezone - IANA timezone the activity was created in
  * @property {string} description - Activity description (same as note, for clarity)
  * @property {BaseUser[]} attendees - List of attendees (BaseUserDTO objects)
@@ -53,6 +54,7 @@ export const createEmptyActivityInvite = () => ({
   creatorUsername: '',
   creatorProfilePicture: null,
   isExpired: false,
+  creatorProfileShareCode: '',
   clientTimezone: '',
   description: '',
   attendees: [],
@@ -124,6 +126,7 @@ export const mapBackendToActivityInvite = (backendData) => {
     creatorUsername: withAt(creator?.username || data.creatorUsername || ''),
     creatorProfilePicture: creator?.profilePicture || data.creatorProfilePicture || null,
     isExpired: data.isExpired === true,
+    creatorProfileShareCode: data.creatorProfileShareCode || '',
     clientTimezone: data.clientTimezone || '',
     description: data.description || data.note || '',
     attendees,

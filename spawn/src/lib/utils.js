@@ -82,6 +82,16 @@ export const buildAndroidIntentUrl = (path) => {
     `S.browser_fallback_url=${encodeURIComponent(androidFallbackUrl(cleanPath))};end`;
 };
 
+/**
+ * Chrome intent URL that launches the installed Android app on its home screen,
+ * or falls back to this page's download section.
+ */
+export const buildAndroidLaunchUrl = () => {
+  const here = typeof window !== 'undefined' ? window.location.pathname : '/';
+  return `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;` +
+    `package=${SPAWN_ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(androidFallbackUrl(here))};end`;
+};
+
 /** Scrolls the visible download badges into view. */
 export const scrollToStoreBadges = () => {
   const badges = [...document.querySelectorAll('[data-store-badges]')]
