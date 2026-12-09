@@ -240,7 +240,10 @@ export function defaultMeta() {
   }
 }
 
-/** Builds the per-link meta for normalized data (or the default when data is null). */
+/**
+ * Builds the per-link meta for normalized data (or the default when data is null).
+ * Per-link pages are noindex: only the home and static pages should be in search results.
+ */
 export function buildMeta(type, id, data) {
   if (!data || !isValidType(type) || !isValidId(id)) return defaultMeta()
   const url = canonicalUrl(type, id)
@@ -261,6 +264,7 @@ export function buildMeta(type, id, data) {
       image,
       imageAlt: `${data.name} on Spawn`,
       appArgument: url,
+      noindex: true,
     }
   }
 
@@ -282,6 +286,7 @@ export function buildMeta(type, id, data) {
     image,
     imageAlt: `${title} on Spawn`,
     appArgument: url,
+    noindex: true,
   }
 }
 
@@ -292,6 +297,7 @@ export function renderMetaBlock(meta) {
     `<title>${e(meta.title)}</title>`,
     `<meta name="description" content="${e(meta.description)}" />`,
     `<link rel="canonical" href="${e(meta.url)}" />`,
+    ...(meta.noindex ? [`<meta name="robots" content="noindex" />`] : []),
     `<meta property="og:site_name" content="Spawn" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${e(meta.title)}" />`,

@@ -93,6 +93,9 @@ export default async function handler(req, res) {
     console.error('share meta error:', error)
   }
 
+  // Every page served here is a share link (activity or profile): keep them out of search results.
+  meta = { ...meta, noindex: true }
+
   let html
   try {
     const template = await loadTemplate(req)
