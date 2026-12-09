@@ -22,9 +22,10 @@ const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export const DEFAULT_TITLE = 'Spawn'
+// The home page's title and description (keep in step with spawn/index.html).
+export const DEFAULT_TITLE = 'Spawn: Plans with Friends | Spontaneous Hangouts App'
 export const DEFAULT_DESCRIPTION =
-  "Spontaneous plans with friends. See who's down and spawn in."
+  "Spawn is a free iOS app for spontaneous plans with friends. Post a plan in seconds, see who's down on a feed and map, and join in one tap. Made in Vancouver."
 
 export function isValidType(type) {
   return type === 'activity' || type === 'profile'
@@ -232,7 +233,7 @@ export function defaultMeta() {
   return {
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     image: `${SITE_URL}/api/og`,
     imageAlt: 'Spawn: spontaneous plans with friends',
     appArgument: '',
@@ -290,6 +291,7 @@ export function renderMetaBlock(meta) {
   const lines = [
     `<title>${e(meta.title)}</title>`,
     `<meta name="description" content="${e(meta.description)}" />`,
+    `<link rel="canonical" href="${e(meta.url)}" />`,
     `<meta property="og:site_name" content="Spawn" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${e(meta.title)}" />`,

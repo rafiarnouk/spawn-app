@@ -1,0 +1,57 @@
+# Spawn: Plans with Friends
+
+> Spawn is a free iOS app for spontaneous plans with friends. See who's down and spawn in. Post a plan in seconds, see what friends are up to on a feed and a map, join with one tap, and chat about it. Made in Vancouver, Canada and popular with university students.
+
+Subtitle on the App Store: "See Who's Down to Hang Out".
+
+## What Spawn does
+
+- **Post a plan in seconds.** Say what, where, when and which friends see it. Lunch, a pickup game, a study session, a movie.
+- **A feed and a map.** See what friends are up to as a list or on a map, and join with one tap.
+- **See who is going.** Every plan shows who has joined, so you know before you head out.
+- **A chat for every plan.** Each plan has its own chat, so the details stay in one place.
+- **Go-to activity types.** Save the things you always do so your usual plans are quick to post.
+- **Invite anyone with a link.** Send a link to a plan or a profile, even to friends who do not have the app yet.
+- **Easy to add friends.** Add friends from contacts, by username or with a profile link. See mutual friends and suggestions.
+- **Notifications that matter.** Get a push notification when friends start or join something.
+
+## FAQ
+
+### What is Spawn?
+
+Spawn is a free iOS app for making spontaneous plans with friends. You post what you want to do, where and when, and choose which friends see it. Your friends see it on a feed and a map and can join with one tap. Spawn was made in Vancouver, Canada and is popular with university students.
+
+### How is Spawn different from a group chat?
+
+In a group chat, plans often die: someone says "we should hang out sometime" and nothing happens. In Spawn a plan is a real post with a what, a where and a when. Friends can see it on a feed and a map, join with one tap, and see who is going. Every plan also gets its own chat, so the conversation stays about that plan.
+
+### How do I make spontaneous plans with friends?
+
+Open Spawn and post a plan in seconds: say what you are doing (lunch, a pickup game, a study session, a movie), where, when, and which friends can see it. Friends get a push notification, join with one tap, and you can see who is going. You can also save go-to activity types so your usual plans take a tap or two to post.
+
+### Is Spawn free?
+
+Yes. Spawn is free to download and use on iOS from the App Store.
+
+### Is Spawn on Android?
+
+Not publicly yet. Spawn is on iOS, and the Android app is in closed beta. Join the Android beta tester group to try it before the public release.
+
+### Can friends join without the app?
+
+Yes. You can invite anyone with a link to your plan or your profile, even if they do not have Spawn yet. They can open the link to see what is planned, and they can download the app from there to join in.
+
+### How do I add friends on Spawn?
+
+Add friends from your contacts, by username, or with a profile link. Spawn also shows mutual friends and friend suggestions, so it is easy to find people you know.
+
+## Links
+
+- [Spawn on the App Store (free)](https://apps.apple.com/app/id6738635871)
+- [Spawn home page](https://getspawn.com/)
+- [The easiest way to make plans with friends](https://getspawn.com/plan-with-friends)
+- [Stop planning in the group chat: a group chat alternative](https://getspawn.com/group-chat-alternative)
+- [Child safety standards](https://getspawn.com/child-safety)
+- [Delete your account](https://getspawn.com/delete-account)
+- [Spawn on Instagram](https://www.instagram.com/spawnapp/)
+- Contact: spawnappmarketing@gmail.com
