@@ -4,7 +4,6 @@ import Navbar from "./components/Navbar"
 import Footer from "./components/Footer"
 import activities from "./assets/eventsgraphic.png"
 import StoreBadges from "./components/StoreBadges"
-import { PLATFORM } from "@/lib/utils"
 import { ToastContainer } from "@/components/ui/use-toast"
 
 function App() {
@@ -20,7 +19,7 @@ function App() {
       <p className="mt-6 text-lg text-gray-700">
         See who&apos;s down and <span className="text-spawn-purple">spawn</span> in. ⭐
       </p>
-      <StoreBadges platform={PLATFORM.IOS} className="items-start mt-10" badgeClassName="h-12" />
+      <StoreBadges className="items-start mt-10" badgeClassName="h-12" />
     </div>
   )
 

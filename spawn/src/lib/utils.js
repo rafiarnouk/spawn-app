@@ -10,6 +10,8 @@ export const SPAWN_ANDROID_PACKAGE = 'com.danielagapov.spawn';
 export const SPAWN_PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${SPAWN_ANDROID_PACKAGE}`;
 // Spawn on Android is in Google Play closed testing: testers join the Google Group, then opt in.
 export const SPAWN_ANDROID_TESTERS_GROUP_URL = 'https://groups.google.com/g/danielagapov-app-testers';
+// Emails the beta invite (same endpoint as danielagapov.com's sign-up form).
+export const SPAWN_ANDROID_BETA_SIGNUP_URL = 'https://www.danielagapov.com/api/beta';
 export const SPAWN_ANDROID_TESTING_OPT_IN_URL = `https://play.google.com/apps/testing/${SPAWN_ANDROID_PACKAGE}`;
 // Flip to true once Spawn is live in Google Play production. Until then the public listing
 // is "not found", so Android visitors without the app get the beta steps instead.
