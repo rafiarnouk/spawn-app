@@ -338,6 +338,11 @@ function FeedbackTab() {
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(feedback.status)}`}>
                       {formatFeedbackStatus(feedback.status)}
                     </span>
+                    {feedback.status === 'RESOLVED' && feedback.resolvedAt && (
+                      <div className="text-xs text-gray-500 mt-1">
+                        Resolved {new Date(feedback.resolvedAt).toLocaleDateString()}
+                      </div>
+                    )}
                   </td>
                   <td className="px-6 py-4">
                     {feedback.resolutionComment ? (
@@ -350,8 +355,13 @@ function FeedbackTab() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {feedback.imageUrl && (
-                      <a href={feedback.imageUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                        View Image
+                      <a href={feedback.imageUrl} target="_blank" rel="noopener noreferrer" title="Open full-size screenshot">
+                        <img
+                          src={feedback.imageUrl}
+                          alt="Feedback screenshot"
+                          loading="lazy"
+                          className="max-h-40 w-auto rounded border border-gray-200"
+                        />
                       </a>
                     )}
                   </td>
