@@ -65,6 +65,7 @@ function FeedbackTab() {
   const [selectedFeedback, setSelectedFeedback] = useState(null);
   const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
   const [inProgressDialogOpen, setInProgressDialogOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [sortConfig, setSortConfig] = useState({ key: 'submittedAt', direction: 'desc' });
 
   useEffect(() => {
@@ -189,6 +190,29 @@ function FeedbackTab() {
     }
   };
 
+  const handleArchive = async (id, archive) => {
+    try {
+      await authenticatedRequest(
+        `${import.meta.env.VITE_API_URL}/api/v1/feedback/${archive ? 'archive' : 'unarchive'}/${id}`,
+        { method: "PUT" }
+      );
+      await fetchFeedbacks();
+      toast({
+        title: archive ? "Feedback archived" : "Feedback unarchived",
+        description: archive
+          ? "Hidden from the main list. Find it under Archived."
+          : "Moved back to the main list."
+      });
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "Error",
+        description: `Failed to ${archive ? 'archive' : 'unarchive'} feedback. Please try again.`,
+        variant: "destructive"
+      });
+    }
+  };
+
   // Handle sorting
   const requestSort = (key) => {
     let direction = 'asc';
@@ -225,7 +249,9 @@ function FeedbackTab() {
   });
 
   // Apply both type and status filters
+  const archivedCount = feedbacks.filter(f => f.archivedAt).length;
   const filteredFeedbacks = sortedFeedbacks.filter(feedback => {
+    if (showArchived !== !!feedback.archivedAt) return false;
     const matchesType = !filterType || feedback.type === filterType;
     const matchesStatus = !statusFilter || feedback.status === statusFilter;
     return matchesType && matchesStatus;
@@ -271,12 +297,18 @@ function FeedbackTab() {
             <option value="IN_PROGRESS">In Progress</option>
             <option value="RESOLVED">Resolved</option>
           </select>
+          <Button
+            variant={showArchived ? "default" : "outline"}
+            onClick={() => setShowArchived(!showArchived)}
+          >
+            {showArchived ? "Back to inbox" : `Archived (${archivedCount})`}
+          </Button>
           <Button onClick={fetchFeedbacks}>Refresh</Button>
         </div>
       </div>
 
       {filteredFeedbacks.length === 0 ? (
-        <p>No feedback submissions found.</p>
+        <p>{showArchived ? "No archived feedback." : "No feedback submissions found."}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
@@ -389,6 +421,9 @@ function FeedbackTab() {
                           Update
                         </Button>
                       )}
+                      <Button size="sm" variant="outline" onClick={() => handleArchive(feedback.id, !feedback.archivedAt)}>
+                        {feedback.archivedAt ? "Unarchive" : "Archive"}
+                      </Button>
                       <Button size="sm" variant="destructive" onClick={() => handleDelete(feedback.id)}>
                         Delete
                       </Button>
